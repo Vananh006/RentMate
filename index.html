@@ -82,6 +82,17 @@ footer{background:var(--navy);color:#cbd5e1;padding:32px 0;margin-top:48px;font-
 .check{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
 .timeline{border-left:2px solid var(--border);margin-left:8px;padding-left:20px}.timeline div{position:relative;padding-bottom:16px}.timeline div::before{content:"";position:absolute;left:-27px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--blue)}
 .picked{outline:2px solid var(--blue);background:var(--light)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-w{font-size:12px;color:var(--muted);text-align:center}
+.cal-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cal-d{border:1px solid var(--border);border-radius:8px;background:#fff;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:13px;color:var(--text)}
+.cal-d small{font-size:10px;color:var(--muted)}
+.cal-d.full{background:#F0FDF4}.cal-d.low{background:#FEF9C3}.cal-d.none{background:#FEE2E2;cursor:not-allowed}.cal-d.past{opacity:.35;cursor:not-allowed}
+.cal-d.sel{outline:2px solid var(--blue);outline-offset:-2px;font-weight:700}
+.badge.nodot::before{display:none}
+.cal-legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.lg{width:12px;height:12px;border-radius:3px;display:inline-block}.lg.full{background:#F0FDF4;border:1px solid #86efac}.lg.low{background:#FEF9C3;border:1px solid #fde047}.lg.none{background:#FEE2E2;border:1px solid #fca5a5}
+header.top .wrap{flex-wrap:wrap}
 @media(max-width:860px){.admin{grid-template-columns:1fr}.side{position:static;height:auto}.main{padding:16px}}
 </style>
 </head>
@@ -90,13 +101,15 @@ footer{background:var(--navy);color:#cbd5e1;padding:32px 0;margin-top:48px;font-
 <script>
 // ---------- Mock data (thay bằng API khi có backend) ----------
 const DAY = 864e5;
+// Lưu trữ cục bộ cho prototype; lỗi storage (chế độ ẩn danh…) thì dùng dữ liệu mặc định
+const LS = { get(k,d){ try{ return JSON.parse(localStorage.getItem('rm1_'+k)) ?? d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem('rm1_'+k, JSON.stringify(v)); }catch{} } };
 const fmt = n => n.toLocaleString('vi-VN') + ' VNĐ';
 const today = () => new Date(new Date().toDateString());
 const iso = d => new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const vn = s => s ? s.split('-').reverse().join('/') : '—';
 const CATS = [['Camera','📷','Máy ảnh mirrorless & cinema'],['Lens','🔭','Ống kính cho mọi góc máy'],['Drone','🚁','Góc quay từ trên cao'],['Audio','🎙️','Micro & thu âm chuyên nghiệp'],['Lighting','💡','Đèn LED, softbox'],['Accessories','🎒','Gimbal, tripod, pin, thẻ nhớ']];
 const ICON = Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
-const MODELS = [
+const MODELS = LS.get('models', [
   {id:'a7iv',name:'Sony A7 IV',brand:'Sony',cat:'Camera',price:450000,deposit:8000000,units:4,hl:['33MP Full-frame','Quay 4K 60p','Chống rung 5 trục'],specs:{'Cảm biến':'Full-frame 33MP','Video':'4K 60p 10-bit','Ngàm':'Sony E','Pin':'NP-FZ100'},acc:['2 pin','Sạc','Thẻ nhớ 128GB','Dây đeo']},
   {id:'r6ii',name:'Canon EOS R6 Mark II',brand:'Canon',cat:'Camera',price:500000,deposit:9000000,units:2,hl:['24MP Full-frame','40fps','Lấy nét Dual Pixel II'],specs:{'Cảm biến':'Full-frame 24MP','Video':'4K 60p','Ngàm':'Canon RF'},acc:['2 pin','Sạc','Dây đeo']},
   {id:'gm2470',name:'Sony FE 24-70mm f/2.8 GM II',brand:'Sony',cat:'Lens',price:300000,deposit:6000000,units:3,hl:['Zoom đa dụng','f/2.8','Nhẹ 695g'],specs:{'Tiêu cự':'24-70mm','Khẩu':'f/2.8','Ngàm':'Sony E'},acc:['Hood','Nắp trước/sau']},
@@ -105,7 +118,7 @@ const MODELS = [
   {id:'aputure',name:'Aputure 300d II',brand:'Aputure',cat:'Lighting',price:350000,deposit:5000000,units:3,hl:['Daylight 5500K','Bowens mount','Điều khiển app'],specs:{'Công suất':'350W','Nhiệt độ màu':'5500K'},acc:['Reflector','Chân đèn','Softbox']},
   {id:'rs3',name:'DJI RS 3 Pro',brand:'DJI',cat:'Accessories',price:250000,deposit:4000000,units:3,hl:['Tải 4.5kg','Khóa trục tự động','Màn OLED'],specs:{'Tải trọng':'4.5kg','Pin':'12 giờ'},acc:['Tay cầm','Đế tripod','Cáp']},
   {id:'r5c',name:'Canon RF 70-200mm f/2.8',brand:'Canon',cat:'Lens',price:350000,deposit:7000000,units:2,hl:['Tele','Chống rung','Nhỏ gọn'],specs:{'Tiêu cự':'70-200mm','Khẩu':'f/2.8'},acc:['Hood','Túi']},
-];
+]);
 const byId = id => MODELS.find(m=>m.id===id);
 // Lịch giữ chỗ (holds) và khoảng thời gian không khai thác, tính theo offset ngày từ hôm nay
 const HOLDS = {a7iv:[{s:3,e:8,q:2},{s:5,e:6,q:1}],mavic3:[{s:2,e:12,q:2}],r6ii:[{s:1,e:4,q:1}]};
@@ -115,7 +128,10 @@ function available(id, from, to){
   const m = byId(id), t0 = today().getTime(); let worst = 0;
   for(let d=from.getTime(); d<to.getTime(); d+=DAY){
     const off = Math.round((d-t0)/DAY);
-    const used = (HOLDS[id]||[]).filter(h=>off>=h.s && off<h.e).reduce((a,h)=>a+h.q,0);
+    const ds = iso(new Date(d));
+    const used = (HOLDS[id]||[]).filter(h=>off>=h.s && off<h.e).reduce((a,h)=>a+h.q,0)
+      + ORDERS.filter(o=>!['CANCELLED','RETURNED','COMPLETED'].includes(o.status) && o.from<=ds && ds<o.to)
+          .flatMap(o=>o.items).filter(i=>i.id===id).reduce((a,i)=>a+i.qty,0);
     worst = Math.max(worst, used);
   }
   return Math.max(0, m.units - worst);
@@ -136,52 +152,94 @@ function lateFee(price, minutes){
 }
 const STATUS = {AVAILABLE:['available','Available'],RESERVED:['reserved','Reserved'],ASSIGNED:['assigned','Assigned'],RENTED:['rented','Rented'],RETURNED_INSPECTION:['returned','Returned/Inspection'],MAINTENANCE:['maintenance','Maintenance'],RETIRED:['retired','Retired']};
 const badge = s => `<span class="badge b-${STATUS[s][0]}">${STATUS[s][1]}</span>`;
-const ASSETS = [
+const ASSETS = LS.get('assets', [
   ['SN-A7IV-001','a7iv','HCM 01','ASSIGNED',12],['SN-A7IV-002','a7iv','HCM 01','AVAILABLE',8],['SN-A7IV-003','a7iv','HCM 02','MAINTENANCE',20],
   ['SN-A7IV-004','a7iv','HCM 01','AVAILABLE',3],['SN-A7IV-005','a7iv','HCM 01','AVAILABLE',15],['SN-R6II-001','r6ii','HCM 01','RENTED',9],
   ['SN-R6II-002','r6ii','HN 01','RESERVED',4],['SN-GM2470-001','gm2470','HCM 01','RETURNED_INSPECTION',11],['SN-MAV3-001','mavic3','HCM 02','RENTED',6],
   ['SN-MAV3-002','mavic3','HCM 01','AVAILABLE',2],['SN-RODE-001','rodego','HCM 01','AVAILABLE',30],['SN-APT-001','aputure','HN 01','RETIRED',58],['SN-RS3-001','rs3','HCM 02','MAINTENANCE',17],
-].map(([sn,model,branch,status,rents])=>({sn,model,branch,status,rents}));
+].map(([sn,model,branch,status,rents])=>({sn,model,branch,status,rents})));
 const MAINT = [
   {sn:'SN-A7IV-003',reason:'Cảm biến bám bụi',start:'2026-11-20',staff:'Trần Minh',ticket:'Đang sửa'},
   {sn:'SN-RS3-001',reason:'Motor trục pan kêu',start:'2026-11-25',staff:'Lê Hoa',ticket:'Chờ linh kiện'},
 ];
 // Settlement theo state machine FR-007: Draft → Confirmed → RefundPending / AwaitingPayment / Completed, lỗi giao dịch → TransactionReview
-const SETTLE = [
+const SETTLE = LS.get('settle', [
   {id:'RM-00118',cus:'Nguyễn Văn An',model:'a7iv',dep:8000000,late:0,dmg:0,st:'Draft'},
   {id:'RM-00119',cus:'Phạm Thu Hà',model:'mavic3',dep:15000000,late:150,dmg:1200000,note:'Cánh quạt nứt',st:'Draft'},
   {id:'RM-00120',cus:'Đỗ Quang Huy',model:'gm2470',dep:6000000,late:30,dmg:0,st:'RefundPending'},
   {id:'RM-00121',cus:'Lý Mai',model:'rs3',dep:4000000,late:1500,dmg:5000000,note:'Motor trục pan hỏng',st:'AwaitingPayment'},
   {id:'RM-00122',cus:'Trịnh Long',model:'rodego',dep:2000000,late:0,dmg:0,st:'TransactionReview'},
   {id:'RM-00110',cus:'Võ Thành',model:'rodego',dep:2000000,late:0,dmg:0,st:'Completed'},
-];
+]);
 const SST = {Draft:['reserved','Chờ đối soát'],RefundPending:['assigned','Đang hoàn tiền'],AwaitingPayment:['returned','Chờ thu bổ sung'],TransactionReview:['maintenance','Cần xác minh giao dịch'],Completed:['available','Hoàn tất']};
 const sbadge = s => `<span class="badge b-${SST[s][0]}">${SST[s][1]}</span>`;
 const settleCalc = x => { const late = lateFee(byId(x.model).price, x.late), charge = late + x.dmg; return {late, charge, net: x.dep - charge}; };
 const hm = m => m>=1440 ? `${Math.floor(m/1440)} ngày ${Math.round(m%1440/60)} giờ` : m>=60 ? `${Math.floor(m/60)} giờ ${m%60} phút` : `${m} phút`;
 const RES = {id:'RM-00125',cus:'Nguyễn Văn An',model:'a7iv',qty:2,branch:'HCM 01',from:'2026-12-10',to:'2026-12-15',assigned:['SN-A7IV-001']};
 
-// ---------- State (giỏ thuê) ----------
+// ---------- Dữ liệu lưu trên trình duyệt (prototype; khi có backend thay bằng API + database) ----------
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>'&#'+c.charCodeAt(0)+';');
+// ponytail: tài khoản demo lưu mật khẩu dạng chữ trong localStorage; backend thật phải băm mật khẩu (NFR-002)
+const USERS = LS.get('users', [
+  {email:'khach@rentmate.vn',pass:'123456',name:'Nguyễn Văn An',phone:'0901234567',role:'customer'},
+  {email:'staff@rentmate.vn',pass:'123456',name:'Trần Minh',phone:'0911111111',role:'staff'},
+  {email:'admin@rentmate.vn',pass:'123456',name:'Lê Hoa',phone:'0922222222',role:'admin'},
+]);
+let ME = LS.get('me', null);
+const ROLE = {customer:'Khách hàng',staff:'Nhân viên',admin:'Admin'};
+const isStaff = () => ME && ME.role!=='customer';
+function logout(){ ME = null; LS.set('me', null); location.hash = '#/'; }
+
+// Đơn thuê: lưu đơn giá và tiền cọc tại thời điểm đặt (RULE-023)
+const ORDERS = LS.get('orders', [
+  {id:'RM-00125',owner:'khach@rentmate.vn',name:'Nguyễn Văn An',phone:'0901234567',email:'khach@rentmate.vn',method:'store',from:'2026-12-10',to:'2026-12-15',items:[{id:'a7iv',qty:2,price:450000,deposit:8000000}],ship:0,status:'CONFIRMED',paidAt:'05/12/2026 10:15'},
+  {id:'RM-00131',owner:'khach@rentmate.vn',name:'Nguyễn Văn An',phone:'0901234567',email:'khach@rentmate.vn',method:'ship',addr:'12 Nguyễn Huệ, Q.1, TP.HCM',from:'2026-12-01',to:'2026-12-06',items:[{id:'r6ii',qty:1,price:500000,deposit:9000000},{id:'rodego',qty:1,price:150000,deposit:2000000}],ship:50000,status:'RENTED',paidAt:'28/11/2026 20:40'},
+  {id:'RM-00126',owner:null,name:'Trần Bảo',phone:'0933333333',email:'bao@example.com',method:'store',from:'2026-12-10',to:'2026-12-12',items:[{id:'mavic3',qty:1,price:900000,deposit:15000000}],ship:0,status:'ASSIGNED',paidAt:'04/12/2026 09:00'},
+  {id:'RM-00127',owner:null,name:'Hồ Linh',phone:'0944444444',email:'linh@example.com',method:'store',from:'2026-12-14',to:'2026-12-16',items:[{id:'rodego',qty:2,price:150000,deposit:2000000}],ship:0,status:'PENDING_PAYMENT'},
+]);
+const saveOrders = () => LS.set('orders', ORDERS);
+const OST = {PENDING_PAYMENT:['reserved','Chờ thanh toán'],CONFIRMED:['assigned','Đã xác nhận'],ASSIGNED:['assigned','Đã gán thiết bị'],RENTED:['rented','Đang thuê'],RETURNED:['returned','Đã trả – chờ đối soát'],COMPLETED:['available','Hoàn tất'],CANCELLED:['retired','Đã hủy']};
+const obadge = s => `<span class="badge b-${OST[s][0]}">${OST[s][1]}</span>`;
+const ORDER_STEPS = [['Đặt thuê & thanh toán','CONFIRMED'],['Gán thiết bị','ASSIGNED'],['Nhận thiết bị','RENTED'],['Trả thiết bị','RETURNED'],['Đối soát & hoàn cọc','COMPLETED']];
+const odays = o => Math.round((new Date(o.to)-new Date(o.from))/DAY);
+const ototal = o => { const d = odays(o), rent = o.items.reduce((a,i)=>a+i.price*d*i.qty,0), dep = o.items.reduce((a,i)=>a+i.deposit*i.qty,0); return {d, rent, dep, total: rent+dep+(o.ship||0)}; };
+const oitems = o => o.items.map(i=>`${byId(i.id)?.name||i.id} × ${i.qty}`).join(', ');
+
+// Sự cố khách báo (FR-007.01–03)
+const INCIDENTS = LS.get('incidents', [
+  {id:'SC-0001',order:'RM-00131',cus:'Nguyễn Văn An',model:'r6ii',type:'Thiếu phụ kiện',desc:'Khi mở hộp chỉ có 1 pin, danh sách ghi 2 pin.',photos:['hop-may.jpg'],at:'01/12/2026 11:20',status:'SUBMITTED'},
+]);
+const saveInc = () => LS.set('incidents', INCIDENTS);
+const IST = {SUBMITTED:['reserved','Đã gửi'],REVIEWING:['assigned','Đang xem xét'],APPROVED:['available','Chấp nhận'],REJECTED:['maintenance','Từ chối']};
+const ibadge = s => `<span class="badge b-${IST[s][0]}">${IST[s][1]}</span>`;
+
+// ---------- Giỏ thuê (một khoảng thời gian chung cho cả giỏ) ----------
 const S = JSON.parse(sessionStorage.getItem('rm')||'null') || {};
 const save = () => sessionStorage.setItem('rm', JSON.stringify(S));
+const cartCount = () => (S.cart?.items||[]).reduce((a,i)=>a+i.qty,0);
 function costs(){
-  const m = byId(S.item.id), days = Math.round((new Date(S.item.to)-new Date(S.item.from))/DAY);
-  const rent = m.price*days*S.item.qty, dep = m.deposit*S.item.qty, ship = S.info?.method==='ship' ? 50000 : 0;
-  return {m,days,rent,dep,ship,total:rent+dep+ship};
+  const c = S.cart, days = Math.round((new Date(c.to)-new Date(c.from))/DAY);
+  const lines = c.items.map(it=>{ const m = byId(it.id); return {m, qty:it.qty, rent:m.price*days*it.qty, dep:m.deposit*it.qty}; });
+  const rent = lines.reduce((a,l)=>a+l.rent,0), dep = lines.reduce((a,l)=>a+l.dep,0), ship = S.info?.method==='ship' ? 50000 : 0;
+  return {lines, days, rent, dep, ship, total:rent+dep+ship};
 }
-const summary = c => `<div class="row"><span>Phí thuê (${c.days} ngày × ${S.item.qty})</span><b>${fmt(c.rent)}</b></div>
+const itemsList = c => c.lines.map(l=>`<div class="row"><span>${ICON[l.m.cat]} ${l.m.name} × ${l.qty}</span><b>${fmt(l.rent)}</b></div>`).join('');
+const summary = c => `<div class="row"><span>Phí thuê (${c.days} ngày)</span><b>${fmt(c.rent)}</b></div>
   <div class="row"><span>Tiền cọc</span><b>${fmt(c.dep)}</b></div><div class="row"><span>Phí giao hàng</span><b>${fmt(c.ship)}</b></div>
   <div class="row total"><span>Tổng thanh toán</span><span>${fmt(c.total)}</span></div>`;
 
 // ---------- Customer layout ----------
 const shell = body => `<header class="top"><div class="wrap"><a class="logo" href="#/">Rent<span>Mate</span></a>
-  <nav><a href="#/products">Thiết bị</a><a href="#/#how">Cách thức thuê</a><a href="#/admin">Staff Dashboard</a></nav>
-  <a class="btn sm ghost" href="#/">👤 Tài khoản</a></div></header>${body}
+  <nav><a href="#/products">Thiết bị</a><a href="#/#how">Cách thức thuê</a><a href="#/orders">Tra cứu đơn</a>${isStaff()?'<a href="#/admin">Dashboard</a>':''}</nav>
+  <a class="btn sm ghost" href="#/cart">🛒 Giỏ thuê <span class="badge b-assigned nodot" id="cartn">${cartCount()}</span></a>
+  ${ME ? `<a class="btn sm ghost" href="${isStaff()?'#/admin':'#/orders'}">👤 ${esc(ME.name)}</a><button class="btn sm ghost" onclick="logout()">Đăng xuất</button>` : '<a class="btn sm" href="#/login">Đăng nhập</a>'}
+  </div></header>${body}
   <footer><div class="wrap">© 2026 RentMate — Thuê thiết bị công nghệ linh hoạt.</div></footer>`;
 const pcard = m => `<a class="card pcard" href="#/product/${m.id}"><div class="thumb">${ICON[m.cat]}</div>
-  <b style="color:var(--text)">${m.name}</b><span class="price">${fmt(m.price)}/ngày</span>
-  <small class="muted">${m.hl.join(' · ')}</small><span class="btn sm ghost">Xem chi tiết</span></a>`;
+  <b style="color:var(--text)">${esc(m.name)}</b><span class="price">${fmt(m.price)}/ngày</span>
+  <small class="muted">${m.hl.map(esc).join(' · ')}</small><span class="btn sm ghost">Xem chi tiết</span></a>`;
 const catOpts = sel => `<option value="">Tất cả danh mục</option>`+CATS.map(c=>`<option ${c[0]===sel?'selected':''}>${c[0]}</option>`).join('');
+const VISIBLE = () => MODELS.filter(m=>m.visible!==false);
 
 const pages = {};
 pages.home = () => shell(`
@@ -196,7 +254,7 @@ pages.home = () => shell(`
 <section><div class="wrap"><h2>Danh mục thiết bị</h2><div class="grid g3">
   ${CATS.map(c=>`<a class="card cat" href="#/products?cat=${c[0]}"><div class="thumb">${c[1]}</div><h3 style="margin-top:12px">${c[0]}</h3><p class="muted" style="margin:0">${c[2]}</p></a>`).join('')}
 </div></div></section>
-<section style="background:#fff"><div class="wrap"><h2>Thiết bị nổi bật</h2><div class="grid g4">${MODELS.slice(0,4).map(pcard).join('')}</div></div></section>
+<section style="background:#fff"><div class="wrap"><h2>Thiết bị nổi bật</h2><div class="grid g4">${VISIBLE().slice(0,4).map(pcard).join('')}</div></div></section>
 <section id="how"><div class="wrap"><h2>Cách thức thuê</h2><div class="grid g5">
   ${['Tìm thiết bị','Chọn thời gian thuê','Xác nhận thông tin và thanh toán','Nhận thiết bị','Trả thiết bị và nhận lại tiền cọc sau khi hoàn tất kiểm tra'].map((t,i)=>`<div class="card step"><b>${i+1}</b><p style="margin:0">${t}</p></div>`).join('')}
 </div></div></section>
@@ -209,7 +267,7 @@ pages.products = q => {
   const min = q.get('min') ? +q.get('min') : 0, max = q.get('max') ? +q.get('max') : Infinity;
   // UC-001 Exception Flow: giá âm, không phải số, hoặc min > max
   const err = [min,max].some(v=>isNaN(v)||v<0) ? 'Khoảng giá không hợp lệ: giá phải là số không âm.' : min>max ? 'Khoảng giá không hợp lệ: giá thấp nhất lớn hơn giá cao nhất.' : '';
-  const list = err ? [] : MODELS.filter(m=>(!cats.length||cats.includes(m.cat)) && (m.name+m.brand).toLowerCase().includes(kw) && m.price>=min && m.price<=max);
+  const list = err ? [] : VISIBLE().filter(m=>(!cats.length||cats.includes(m.cat)) && (m.name+m.brand).toLowerCase().includes(kw) && m.price>=min && m.price<=max);
   const chips = [...cats, kw&&`“${kw}”`, q.get('min')&&`Từ ${fmt(min)}`, q.get('max')&&`Đến ${fmt(max)}`].filter(Boolean);
   return shell(`<div class="wrap"><div class="crumb"><a href="#/">Trang chủ</a> / Thiết bị</div><h1>Khám phá thiết bị</h1>
   <form id="flt" onsubmit="event.preventDefault();applyFilter()">
@@ -235,24 +293,60 @@ function applyFilter(){
   location.hash = '#/products?'+p;
 }
 
+// ---------- FR-008: Đăng nhập / Đăng ký ----------
+pages.login = () => shell(`<div class="wrap" style="max-width:440px;padding:40px 16px">
+  <form class="card" id="lg" onsubmit="event.preventDefault();doLogin()"><h1>Đăng nhập</h1>
+   <label class="f req">Email<input name="email" type="email" required autocomplete="username"></label>
+   <label class="f req">Mật khẩu<input name="pass" type="password" required autocomplete="current-password"></label>
+   <div id="lgm"></div><button class="btn" style="width:100%">Đăng nhập</button>
+   <p class="muted" style="text-align:center">Chưa có tài khoản? <a href="#/register">Đăng ký</a></p></form>
+  <div class="card note" style="margin-top:16px"><b>Tài khoản demo</b> (mật khẩu <code>123456</code>)<br>khach@rentmate.vn · staff@rentmate.vn · admin@rentmate.vn</div></div>`);
+function doLogin(){
+  const f = document.getElementById('lg'), u = USERS.find(x=>x.email===f.email.value.trim().toLowerCase() && x.pass===f.pass.value);
+  if(!u) return document.getElementById('lgm').innerHTML = '<div class="alert err" style="margin:0 0 12px">Email hoặc mật khẩu không đúng.</div>';
+  ME = {email:u.email, name:u.name, phone:u.phone, role:u.role}; LS.set('me', ME);
+  const next = S.next; S.next = null; save();
+  location.hash = next || (u.role==='customer' ? '#/orders' : '#/admin');
+}
+pages.register = () => shell(`<div class="wrap" style="max-width:480px;padding:40px 16px">
+  <form class="card" id="rg" onsubmit="event.preventDefault();doRegister()"><h1>Tạo tài khoản</h1>
+   <label class="f req">Họ và tên<input name="name" required></label>
+   <label class="f req">Số điện thoại<input name="phone" required pattern="0[0-9]{9}" title="10 số, bắt đầu bằng 0"></label>
+   <label class="f req">Email<input name="email" type="email" required></label>
+   <label class="f req">Mật khẩu<input name="pass" type="password" required minlength="6" autocomplete="new-password"></label>
+   <label class="f req">Nhập lại mật khẩu<input name="pass2" type="password" required autocomplete="new-password"></label>
+   <div id="rgm"></div><button class="btn" style="width:100%">Đăng ký</button>
+   <p class="muted" style="text-align:center">Đã có tài khoản? <a href="#/login">Đăng nhập</a></p></form></div>`);
+function doRegister(){
+  const f = document.getElementById('rg'), m = document.getElementById('rgm'), email = f.email.value.trim().toLowerCase();
+  if(f.pass.value !== f.pass2.value) return m.innerHTML = '<div class="alert err" style="margin:0 0 12px">Mật khẩu nhập lại không khớp.</div>';
+  if(USERS.some(u=>u.email===email)) return m.innerHTML = '<div class="alert err" style="margin:0 0 12px">Email này đã được đăng ký.</div>';
+  const u = {email, pass:f.pass.value, name:f.name.value.trim(), phone:f.phone.value, role:'customer'};
+  USERS.push(u); LS.set('users', USERS);
+  ME = {email, name:u.name, phone:u.phone, role:'customer'}; LS.set('me', ME);
+  location.hash = S.next || '#/orders'; S.next = null; save();
+}
+
+// ---------- FR-002: Chi tiết sản phẩm + lịch khả dụng ----------
 pages.product = (q,id) => {
-  const m = byId(id); if(!m) return shell('<div class="wrap"><h1>Không tìm thấy</h1></div>');
-  const t = iso(new Date(Date.now()+DAY)), t2 = iso(new Date(Date.now()+4*DAY));
-  return shell(`<div class="wrap"><div class="crumb"><a href="#/">Trang chủ</a> / <a href="#/products">Thiết bị</a> / ${m.name}</div>
+  const m = byId(id); if(!m || (m.visible===false && !isStaff())) return shell('<div class="wrap" style="padding:48px 16px"><h1>Sản phẩm tạm ngừng cho thuê</h1><a class="btn" href="#/products">Xem thiết bị khác</a></div>');
+  const t = S.cart?.from || iso(new Date(Date.now()+DAY)), t2 = S.cart?.to || iso(new Date(Date.now()+4*DAY));
+  return shell(`<div class="wrap"><div class="crumb"><a href="#/">Trang chủ</a> / <a href="#/products">Thiết bị</a> / ${esc(m.name)}</div>
   <div class="split"><div>
     <div class="card"><div class="thumb gallery-main" id="gm">${ICON[m.cat]}</div>
       <div class="thumbs">${['Mặt trước','Mặt sau','Góc nghiêng','Phụ kiện'].map((v,i)=>`<div class="thumb ${i?'':'on'}" title="${v}" onclick="document.querySelectorAll('.thumbs .thumb').forEach(x=>x.classList.remove('on'));this.classList.add('on')">${i===3?'🎒':ICON[m.cat]}</div>`).join('')}</div></div>
-    <div class="card" style="margin-top:20px"><h1>${m.name}</h1><p class="muted">Model: ${m.id.toUpperCase()} · Thương hiệu: ${m.brand} · ${m.cat}</p>
-      <p>Thiết bị ${m.name} được kiểm tra kỹ trước mỗi lượt thuê, phù hợp cho chụp ảnh, quay phim sự kiện và sản xuất nội dung.</p>
-      <h3>Đặc điểm nổi bật</h3><ul>${m.hl.map(x=>`<li>${x}</li>`).join('')}</ul>
-      <h3>Thông số kỹ thuật</h3><div class="tbl"><table>${Object.entries(m.specs).map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></div>
-      <h3 style="margin-top:20px">Trong hộp có gì</h3><ul>${[m.name,...m.acc].map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    <div class="card" style="margin-top:20px"><h3>Lịch khả dụng</h3><p class="muted" style="margin-top:0;font-size:14px">Số máy còn trống mỗi ngày. Bấm ngày đầu để chọn ngày nhận, bấm ngày sau để chọn ngày trả.</p><div id="calbox">${calendar(m.id, t.slice(0,7))}</div></div>
+    <div class="card" style="margin-top:20px"><h1>${esc(m.name)}</h1><p class="muted">Model: ${m.id.toUpperCase()} · Thương hiệu: ${esc(m.brand)} · ${m.cat}</p>
+      <p>${esc(m.desc || `Thiết bị ${m.name} được kiểm tra kỹ trước mỗi lượt thuê, phù hợp cho chụp ảnh, quay phim sự kiện và sản xuất nội dung.`)}</p>
+      <h3>Đặc điểm nổi bật</h3><ul>${m.hl.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <h3>Thông số kỹ thuật</h3><div class="tbl"><table>${Object.entries(m.specs).map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table></div>
+      <h3 style="margin-top:20px">Trong hộp có gì</h3><ul>${[m.name,...m.acc].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
     <div class="card" style="margin-top:20px"><h3>Thông tin thuê</h3><div class="row"><span>Giá thuê theo ngày</span><b>${fmt(m.price)}</b></div><div class="row"><span>Tiền cọc / thiết bị</span><b>${fmt(m.deposit)}</b></div>
       <h3 style="margin-top:16px">Bảng giá tham khảo</h3><div class="tbl"><table><tr><th>Thời gian thuê</th><th>Phí thuê</th><th>Tiền cọc</th><th>Tổng thanh toán</th></tr>
        ${[1,3,7].map(d=>`<tr><td>${d} ngày</td><td>${fmt(m.price*d)}</td><td>${fmt(m.deposit)}</td><td><b>${fmt(m.price*d+m.deposit)}</b></td></tr>`).join('')}</table></div>
       <h3 style="margin-top:16px">Chính sách thuê</h3>${POLICY.map(p=>`<p style="margin:6px 0;font-size:14px">${p[0]} <b>${p[1]}:</b> <span class="muted">${p[2]}</span></p>`).join('')}</div>
   </div>
-  <form class="card sticky" id="bk" onsubmit="event.preventDefault();checkAvail('${m.id}')" oninput="estimate(${m.price},${m.deposit})">
+  <form class="card sticky" id="bk" data-id="${m.id}" onsubmit="event.preventDefault();checkAvail('${m.id}')" oninput="estimate(${m.price},${m.deposit})">
     <div class="price" style="font-size:24px">${fmt(m.price)}<small class="muted" style="font-weight:400">/ngày</small></div>
     <label class="f req" style="margin-top:16px">Ngày nhận<input type="date" name="from" value="${t}" min="${iso(today())}"></label>
     <label class="f req">Ngày trả<input type="date" name="to" value="${t2}" min="${iso(today())}"></label>
@@ -261,45 +355,108 @@ pages.product = (q,id) => {
     <button class="btn" style="width:100%">Kiểm tra khả dụng</button><div id="res"></div></form>
   </div></div>`);
 };
+function calendar(id, ym){
+  const [y,mo] = ym.split('-').map(Number), n = new Date(y,mo,0).getDate(), m = byId(id), t0 = today();
+  const cells = Array((new Date(y,mo-1,1).getDay()+6)%7).fill('<div></div>');
+  for(let d=1; d<=n; d++){
+    const dt = new Date(y,mo-1,d), past = dt<t0, a = past ? 0 : available(id, dt, new Date(dt.getTime()+DAY));
+    const cls = past ? 'past' : a===0 ? 'none' : a<m.units ? 'low' : 'full';
+    cells.push(`<button type="button" class="cal-d ${cls}" ${past||a===0?'disabled':''} data-d="${iso(dt)}" onclick="pickDay('${iso(dt)}')"><b>${d}</b><small>${past?'':a+' máy'}</small></button>`);
+  }
+  const prev = iso(new Date(y,mo-2,1)).slice(0,7), next = iso(new Date(y,mo,1)).slice(0,7), atStart = y===t0.getFullYear() && mo===t0.getMonth()+1;
+  return `<div class="cal-h"><button type="button" class="btn sm ghost" ${atStart?'disabled':''} onclick="calNav('${id}','${prev}')">‹</button><b>Tháng ${mo}/${y}</b><button type="button" class="btn sm ghost" onclick="calNav('${id}','${next}')">›</button></div>
+   <div class="cal">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<div class="cal-w">${x}</div>`).join('')}${cells.join('')}</div>
+   <div class="cal-legend"><span class="lg full"></span>Còn đủ <span class="lg low"></span>Còn ít <span class="lg none"></span>Hết máy</div>`;
+}
+function calNav(id, ym){ document.getElementById('calbox').innerHTML = calendar(id, ym); markRange(); }
+function pickDay(ds){
+  const f = document.getElementById('bk');
+  if(f.to.value || !f.from.value || ds <= f.from.value){ f.from.value = ds; f.to.value = ''; } else f.to.value = ds;
+  f.dispatchEvent(new Event('input'));
+}
+function markRange(){
+  const f = document.getElementById('bk'); if(!f) return;
+  document.querySelectorAll('.cal-d').forEach(b=>b.classList.toggle('sel', b.dataset.d===f.from.value || (f.to.value && b.dataset.d>f.from.value && b.dataset.d<f.to.value)));
+}
 function estimate(price, dep){
   const f = document.getElementById('bk'), days = Math.round((new Date(f.to.value)-new Date(f.from.value))/DAY), qty = +f.qty.value;
   document.getElementById('est').innerHTML = days>0 && qty>0
     ? `<div class="row"><span>Phí thuê (${days} ngày × ${qty})</span><b>${fmt(price*days*qty)}</b></div><div class="row"><span>Tiền cọc</span><b>${fmt(dep*qty)}</b></div>`
-    : 'Chọn ngày nhận, ngày trả để xem tạm tính.';
-  document.getElementById('res').innerHTML = '';
+    : 'Chọn ngày nhận và ngày trả để xem tạm tính.';
+  document.getElementById('res').innerHTML = ''; markRange();
 }
+// FR-002.07–08: chỉ cho đặt khi đủ số lượng trong toàn bộ khoảng thời gian
 function checkAvail(id){
   const f = document.getElementById('bk'), r = document.getElementById('res');
   const from = new Date(f.from.value), to = new Date(f.to.value), qty = +f.qty.value;
   [f.from,f.to].forEach(x=>x.style.borderColor='');
   if(!f.from.value || from < today()){ f.from.style.borderColor='#DC2626'; return r.innerHTML='<div class="alert err">Ngày nhận không hợp lệ (phải từ hôm nay trở đi).</div>'; }
   if(!f.to.value || to <= from){ f.to.style.borderColor='#DC2626'; return r.innerHTML='<div class="alert err">Ngày trả phải sau ngày nhận.</div>'; }
-  if(qty<1) return r.innerHTML='<div class="alert err">Số lượng phải lớn hơn 0.</div>';
+  if(!(qty>=1)) return r.innerHTML='<div class="alert err">Số lượng phải lớn hơn 0.</div>';
   const n = available(id, from, to);
-  S.item = {id, from:f.from.value, to:f.to.value, qty:Math.min(qty,n)}; save();
-  const go = `<a class="btn" style="width:100%;margin-top:12px" href="#/checkout">Đặt thuê ${S.item.qty} thiết bị</a>`;
-  r.innerHTML = n===0 ? '<div class="alert err"><b>Không khả dụng.</b> Toàn bộ thiết bị đã được giữ chỗ hoặc không thể khai thác trong khoảng thời gian đã chọn. Vui lòng chọn ngày khác.</div>'
-    : n>=qty ? `<div class="alert ok"><b>Đủ số lượng.</b> Bạn có thể thuê ${qty} thiết bị trong khoảng thời gian đã chọn.</div>${go}`
-    : `<div class="alert warn"><b>Không đủ số lượng.</b> Chỉ còn ${n} thiết bị có thể thuê trong suốt khoảng thời gian này.</div>${go}`;
+  if(n===0) return r.innerHTML = '<div class="alert err"><b>Không khả dụng.</b> Toàn bộ thiết bị đã được giữ chỗ hoặc không thể khai thác trong khoảng thời gian đã chọn. Vui lòng chọn ngày khác trên lịch.</div>';
+  if(n<qty) return r.innerHTML = `<div class="alert warn"><b>Không đủ số lượng.</b> Chỉ còn ${n} thiết bị có thể thuê trong suốt khoảng thời gian này. Vui lòng giảm số lượng hoặc chọn thời gian khác.</div>
+    <button type="button" class="btn ghost" style="width:100%;margin-top:12px" onclick="bk.qty.value=${n};checkAvail('${id}')">Đổi số lượng thành ${n}</button>`;
+  const other = S.cart?.items?.length && (S.cart.from!==f.from.value || S.cart.to!==f.to.value)
+    ? `<p class="muted" style="font-size:13px">Giỏ đang thuê từ ${vn(S.cart.from)} đến ${vn(S.cart.to)}. Thêm sản phẩm này sẽ đổi thời gian thuê của cả giỏ.</p>` : '';
+  r.innerHTML = `<div class="alert ok"><b>Đủ số lượng.</b> Bạn có thể thuê ${qty} thiết bị trong khoảng thời gian đã chọn.</div>${other}
+    <div style="display:grid;gap:8px;margin-top:12px"><button type="button" class="btn" onclick="addToCart('${id}',true)">Thuê ngay</button><button type="button" class="btn ghost" onclick="addToCart('${id}',false)">Thêm vào giỏ thuê</button></div>`;
+}
+function addToCart(id, go){
+  const f = document.getElementById('bk'), c = S.cart?.items?.length ? S.cart : {items:[]};
+  c.from = f.from.value; c.to = f.to.value;
+  const it = c.items.find(i=>i.id===id); if(it) it.qty += +f.qty.value; else c.items.push({id, qty:+f.qty.value});
+  S.cart = c; save();
+  if(go) return location.hash = '#/cart';
+  document.getElementById('cartn').textContent = cartCount();
+  document.getElementById('res').innerHTML = '<div class="alert ok">Đã thêm vào giỏ thuê. <a href="#/cart">Xem giỏ</a> hoặc <a href="#/products">thuê thêm thiết bị</a>.</div>';
 }
 
-const stepper = i => `<div class="stepper">${['1. Thông tin thuê','2. Xác nhận','3. Xử lý đơn','4. Thanh toán'].map((t,k)=>`<div class="${k===i?'on':k<i?'done':''}">${t}</div>`).join('')}</div>`;
-const needItem = () => S.item ? null : shell('<div class="wrap" style="padding:48px 16px"><h1>Chưa chọn thiết bị</h1><a class="btn" href="#/products">Khám phá thiết bị</a></div>');
+// ---------- FR-003.01: Giỏ thuê nhiều sản phẩm ----------
+pages.cart = () => {
+  const c = S.cart;
+  if(!c?.items?.length) return shell('<div class="wrap" style="padding:48px 16px;text-align:center"><div style="font-size:56px">🛒</div><h1>Giỏ thuê đang trống</h1><a class="btn" href="#/products">Khám phá thiết bị</a></div>');
+  const from = new Date(c.from), to = new Date(c.to), days = Math.round((to-from)/DAY);
+  const dateErr = from < today() ? 'Ngày nhận đã qua, vui lòng chọn lại.' : days<=0 ? 'Ngày trả phải sau ngày nhận.' : '';
+  const rows = c.items.map((it,k)=>{ const m = byId(it.id), n = dateErr ? 0 : available(it.id, from, to); it.ok = !dateErr && n>=it.qty;
+    return `<tr><td>${ICON[m.cat]} <a href="#/product/${m.id}"><b>${esc(m.name)}</b></a></td><td><input type="number" min="1" value="${it.qty}" style="width:80px" onchange="cartQty(${k},this.value)"></td>
+     <td>${fmt(m.price)}</td><td>${dateErr?'—':fmt(m.price*days*it.qty)}</td><td>${fmt(m.deposit*it.qty)}</td>
+     <td>${dateErr?'—':it.ok?'<span class="badge b-available">Đủ</span>':`<span class="badge b-maintenance">Chỉ còn ${n}</span>`}</td><td><button class="btn sm ghost" onclick="cartDel(${k})">Xóa</button></td></tr>`; }).join('');
+  const bad = dateErr || c.items.some(i=>!i.ok);
+  return shell(`<div class="wrap"><div class="crumb"><a href="#/">Trang chủ</a> / Giỏ thuê</div><h1>Giỏ thuê</h1><div class="split"><div>
+   <div class="card" style="margin-bottom:20px"><h3>Thời gian thuê (áp dụng cho cả giỏ)</h3><div class="grid g2" style="gap:12px">
+    <label class="f" style="margin:0">Ngày nhận<input type="date" id="cf" value="${c.from}" min="${iso(today())}" onchange="cartDates()"></label>
+    <label class="f" style="margin:0">Ngày trả<input type="date" id="ct" value="${c.to}" min="${iso(today())}" onchange="cartDates()"></label></div>
+    ${dateErr?`<div class="alert err">${dateErr}</div>`:`<p class="muted" style="margin:8px 0 0">${days} ngày thuê</p>`}</div>
+   <div class="tbl"><table><tr><th>Thiết bị</th><th>Số lượng</th><th>Giá/ngày</th><th>Phí thuê</th><th>Tiền cọc</th><th>Khả dụng</th><th></th></tr>${rows}</table></div>
+   ${bad && !dateErr ? '<div class="alert warn">Một số thiết bị không đủ số lượng trong khoảng thời gian này. Giảm số lượng hoặc đổi ngày thuê để tiếp tục.</div>' : ''}
+   <a class="btn ghost" style="margin-top:16px" href="#/products">+ Thuê thêm thiết bị</a></div>
+  <aside class="card sticky"><h3>Tạm tính</h3>${dateErr ? '<p class="muted">Chọn thời gian hợp lệ để xem chi phí.</p>' : summary(costs())}
+   <button class="btn" style="width:100%;margin-top:16px" ${bad?'disabled':''} onclick="location.hash='#/checkout'">Tiến hành đặt thuê</button></aside></div></div>`);
+};
+function cartQty(k, v){ S.cart.items[k].qty = Math.max(1, +v||1); save(); route(); }
+function cartDel(k){ S.cart.items.splice(k,1); save(); route(); }
+function cartDates(){ S.cart.from = document.getElementById('cf').value; S.cart.to = document.getElementById('ct').value; save(); route(); }
 
-pages.checkout = () => needItem() || (() => {
-  const i = S.info || {method:'store'}, c = costs();
+const stepper = (i, steps=['1. Thông tin thuê','2. Xác nhận','3. Xử lý đơn','4. Thanh toán']) => `<div class="stepper">${steps.map((t,k)=>`<div class="${k===i?'on':k<i?'done':''}">${t}</div>`).join('')}</div>`;
+const needCart = () => S.cart?.items?.length ? null : shell('<div class="wrap" style="padding:48px 16px"><h1>Giỏ thuê đang trống</h1><a class="btn" href="#/products">Khám phá thiết bị</a></div>');
+
+// ---------- FR-003: Đặt thuê ----------
+pages.checkout = () => needCart() || (() => {
+  const i = S.info || (ME ? {method:'store', name:ME.name, phone:ME.phone, email:ME.email} : {method:'store'}), c = costs();
   return shell(`<div class="wrap">${stepper(0)}<h1>Thông tin thuê thiết bị</h1><div class="split">
   <form class="card" id="ck" onsubmit="event.preventDefault();saveInfo()">
-    <div style="display:flex;gap:16px;align-items:center"><div class="thumb" style="width:96px;font-size:36px">${ICON[c.m.cat]}</div>
-      <div><b>${c.m.name}</b><br><span class="muted">Số lượng: ${S.item.qty} · ${vn(S.item.from)} → ${vn(S.item.to)}</span></div></div>
+    <h3>Thiết bị đã chọn</h3>${c.lines.map(l=>`<div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><div class="thumb" style="width:64px;font-size:28px">${ICON[l.m.cat]}</div><div><b>${esc(l.m.name)}</b><br><span class="muted">Số lượng: ${l.qty}</span></div></div>`).join('')}
+    <p class="muted">Thời gian: ${vn(S.cart.from)} → ${vn(S.cart.to)} (${c.days} ngày) · <a href="#/cart">Sửa giỏ</a></p>
     <h3 style="margin-top:24px">Phương thức nhận thiết bị</h3>
     <label style="display:flex;gap:8px;padding:4px 0"><input type="radio" name="method" value="store" ${i.method!=='ship'?'checked':''} onchange="toggleShip()">Nhận tại chi nhánh (HCM 01)</label>
     <label style="display:flex;gap:8px;padding:4px 0"><input type="radio" name="method" value="ship" ${i.method==='ship'?'checked':''} onchange="toggleShip()">Giao thiết bị đến địa chỉ (+${fmt(50000)})</label>
-    <label class="f req" id="addr" style="margin-top:8px;display:${i.method==='ship'?'block':'none'}">Địa chỉ nhận<input name="addr" value="${i.addr||''}"></label>
+    <label class="f req" id="addr" style="margin-top:8px;display:${i.method==='ship'?'block':'none'}">Địa chỉ nhận<input name="addr" value="${esc(i.addr)}"></label>
     <h3 style="margin-top:16px">Thông tin khách hàng</h3>
-    <label class="f req">Họ và tên<input name="name" required value="${i.name||''}"></label>
-    <div class="grid g2" style="gap:12px"><label class="f req">Số điện thoại<input name="phone" required pattern="0[0-9]{9}" title="10 số, bắt đầu bằng 0" value="${i.phone||''}"></label>
-    <label class="f req">Email<input name="email" type="email" required value="${i.email||''}"></label></div>
+    ${ME?'':'<p class="note">Đã có tài khoản? <a href="#/login" onclick="S.next=\'#/checkout\';save()">Đăng nhập</a> để tự điền thông tin và theo dõi đơn dễ hơn.</p>'}
+    <label class="f req">Họ và tên<input name="name" required value="${esc(i.name)}"></label>
+    <div class="grid g2" style="gap:12px"><label class="f req">Số điện thoại<input name="phone" required pattern="0[0-9]{9}" title="10 số, bắt đầu bằng 0" value="${esc(i.phone)}"></label>
+    <label class="f req">Email<input name="email" type="email" required value="${esc(i.email)}"></label></div>
     <button class="btn">Tiếp tục</button></form>
   <aside class="card sticky"><h3>Rental Summary</h3><div id="sum">${summary(c)}</div>
     <p class="note" style="margin-top:16px">Tiền cọc là khoản bảo đảm cho thiết bị trong thời gian thuê. Phần tiền cọc còn lại sẽ được xử lý sau khi thiết bị được trả và hoàn tất kiểm tra.</p></aside>
@@ -317,61 +474,160 @@ function saveInfo(){
   location.hash = '#/review';
 }
 
-pages.review = () => needItem() || (() => {
-  const c = costs(), i = S.info;
+pages.review = () => needCart() || (() => {
+  const c = costs(), i = S.info; if(!i) return pages.checkout();
   const box = (t,b) => `<div class="card"><h3>${t}</h3>${b}</div>`;
   return shell(`<div class="wrap">${stepper(1)}<h1>Xác nhận thông tin đơn thuê</h1><div class="grid g2">
-   ${box('Thiết bị và số lượng',`${c.m.name} × ${S.item.qty}`)}${box('Thời gian thuê',`${vn(S.item.from)} → ${vn(S.item.to)} (${c.days} ngày)`)}
-   ${box('Thông tin liên hệ',`${i.name}<br>${i.phone}<br>${i.email}`)}${box('Phương thức nhận',i.method==='ship'?`Giao hàng<br><span class="muted">${i.addr}</span>`:'Nhận tại chi nhánh HCM 01')}
+   ${box('Thiết bị và số lượng', itemsList(c))}${box('Thời gian thuê',`${vn(S.cart.from)} → ${vn(S.cart.to)} (${c.days} ngày)`)}
+   ${box('Thông tin liên hệ',`${esc(i.name)}<br>${esc(i.phone)}<br>${esc(i.email)}`)}${box('Phương thức nhận',i.method==='ship'?`Giao hàng<br><span class="muted">${esc(i.addr)}</span>`:'Nhận tại chi nhánh HCM 01')}
   </div><div class="card" style="margin-top:20px;max-width:520px"><h3>Bảng chi phí</h3>${summary(c)}</div>
-  <label style="display:flex;gap:8px;margin:20px 0"><input type="checkbox" id="agree" onchange="go.disabled=!this.checked">Tôi đã đọc và đồng ý với <a href="#/review">điều khoản thuê</a>.</label>
+  <label style="display:flex;gap:8px;margin:20px 0"><input type="checkbox" id="agree" onchange="go.disabled=!this.checked">Tôi đã đọc và đồng ý với <a href="#/#policy">chính sách thuê</a>.</label>
   <div style="display:flex;gap:12px"><a class="btn ghost" href="#/checkout">Quay lại</a><button class="btn" id="go" disabled onclick="location.hash='#/processing'">Xác nhận và tiến hành thanh toán</button></div></div>`);
 })();
 
-pages.processing = () => needItem() || (setTimeout(runProcessing), shell(`<div class="wrap">${stepper(2)}
+pages.processing = () => needCart() || (setTimeout(runProcessing), shell(`<div class="wrap">${stepper(2)}
   <div class="card" style="max-width:520px;margin:40px auto;text-align:center"><div class="spinner"></div><h2>Đang xử lý yêu cầu của bạn...</h2>
   <div id="steps" style="text-align:left;display:inline-block"></div></div></div>`));
 async function runProcessing(){
   const el = document.getElementById('steps'), wait = ms => new Promise(r=>setTimeout(r,ms));
   S.order = 'RM-' + String(Math.floor(Math.random()*9e4+1e4)); save();
   const steps = [`Tạo Rental Order ${S.order} — PENDING_PAYMENT`,'Kiểm tra lại Availability theo Asset Pool','Tạo Temporary Hold (giữ chỗ 15 phút)','Khởi tạo phiên thanh toán (FR-004)'];
-  for(const s of steps){ el.innerHTML += `<p>✅ ${s}</p>`; await wait(600); if(!el.isConnected) return; }
-  if(available(S.item.id,new Date(S.item.from),new Date(S.item.to)) < S.item.qty){
-    el.innerHTML += '<div class="alert err">Thiết bị vừa hết chỗ trong khoảng thời gian này. <a href="#/product/'+S.item.id+'">Chọn lại</a></div>'; return;
+  for(const [k,s] of steps.entries()){
+    el.innerHTML += `<p>✅ ${s}</p>`; await wait(600); if(!el.isConnected) return;
+    if(k===1){ const bad = S.cart.items.filter(it=>available(it.id,new Date(S.cart.from),new Date(S.cart.to)) < it.qty);
+      if(bad.length){ el.innerHTML += `<div class="alert err">${bad.map(b=>esc(byId(b.id).name)).join(', ')} vừa hết chỗ trong khoảng thời gian này. <a href="#/cart">Quay lại giỏ thuê</a></div>`; S.order = null; save(); return; } }
   }
+  S.holdUntil = Date.now() + 15*60e3; save();
   location.hash = '#/payment';
 }
 
-pages.payment = () => needItem() || (() => { const c = costs(); return shell(`<div class="wrap">${stepper(3)}<div class="split">
-  <div class="card"><h1>Thanh toán</h1><h3>Chọn phương thức</h3>
-    ${['💳 Thẻ ATM / Visa / Mastercard','📱 Ví điện tử (MoMo, ZaloPay)','🏦 Chuyển khoản QR'].map((t,k)=>`<label class="card" style="display:flex;gap:10px;margin-bottom:10px;padding:14px;cursor:pointer"><input type="radio" name="pm" ${k?'':'checked'}>${t}</label>`).join('')}
-    <p class="muted" style="font-size:14px">🔒 Bạn sẽ được chuyển sang cổng thanh toán an toàn. Đơn được giữ chỗ trong 15 phút.</p>
-    <div id="pr"></div><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" onclick="pay(true)">Thanh toán ${fmt(c.total)}</button><button class="btn ghost" onclick="pay(false)">Mô phỏng thất bại</button></div></div>
-  <aside class="card"><h3>Payment Summary</h3><div class="row"><span>Mã đơn thuê</span><b>${S.order}</b></div><div class="row"><span>Thiết bị</span><b>${c.m.name} × ${S.item.qty}</b></div>
-    <div class="row"><span>Thời gian thuê</span><b>${vn(S.item.from)} → ${vn(S.item.to)}</b></div>${summary(c)}</aside></div></div>`); })();
-function pay(ok){
-  const el = document.getElementById('pr'); el.innerHTML = '<div class="alert warn">Đang chờ kết quả giao dịch...</div>';
-  setTimeout(()=>{ if(ok){ S.paidAt = new Date().toLocaleString('vi-VN'); save(); location.hash='#/confirm'; }
-    else el.innerHTML = '<div class="alert err">Giao dịch thất bại. Bạn chưa bị trừ tiền — vui lòng thử lại hoặc đổi phương thức.</div>'; }, 900);
+// ---------- FR-004: Thanh toán (Pending / Success / Failed / Timeout) ----------
+let payTimer;
+pages.payment = () => needCart() || (!S.order ? shell('<div class="wrap" style="padding:48px 16px"><h1>Chưa có phiên thanh toán</h1><a class="btn" href="#/cart">Về giỏ thuê</a></div>') : (() => { const c = costs();
+  clearInterval(payTimer); payTimer = setInterval(tick, 1000); setTimeout(tick);
+  return shell(`<div class="wrap">${stepper(3)}<div class="split">
+  <div class="card"><div class="ph" style="margin-bottom:8px"><h1 style="margin:0">Thanh toán</h1><span id="pst">${pbadge('PENDING')}</span></div>
+    <div class="note" style="margin-bottom:16px">⏳ Giữ chỗ tạm còn <b id="cd">15:00</b>. Hết thời gian, giữ chỗ sẽ tự giải phóng.</div>
+    <h3>Chọn phương thức</h3>
+    ${['💳 Thẻ ATM / Visa / Mastercard','📱 Ví điện tử (MoMo, ZaloPay)','🏦 Chuyển khoản QR (ghi mã đơn trong nội dung)'].map((t,k)=>`<label class="card" style="display:flex;gap:10px;margin-bottom:10px;padding:14px;cursor:pointer"><input type="radio" name="pm" ${k?'':'checked'}>${t}</label>`).join('')}
+    <p class="muted" style="font-size:14px">🔒 Bạn sẽ được chuyển sang cổng thanh toán an toàn.</p>
+    <div id="pr"></div><div id="pbtn" style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" onclick="pay('ok')">Thanh toán ${fmt(c.total)}</button>
+     <button class="btn ghost" onclick="pay('fail')">Mô phỏng thất bại</button><button class="btn ghost" onclick="expire()">Mô phỏng hết thời gian</button></div></div>
+  <aside class="card"><h3>Payment Summary</h3><div class="row"><span>Mã đơn thuê</span><b>${S.order}</b></div>${itemsList(c)}
+    <div class="row"><span>Thời gian thuê</span><b>${vn(S.cart.from)} → ${vn(S.cart.to)}</b></div>${summary(c)}</aside></div></div>`); })());
+const PST = {PENDING:['reserved','Pending'],PROCESSING:['assigned','Đang xử lý'],SUCCESS:['available','Success'],FAILED:['maintenance','Failed'],TIMEOUT:['retired','Timeout']};
+const pbadge = s => `<span class="badge b-${PST[s][0]}">${PST[s][1]}</span>`;
+function tick(){
+  const el = document.getElementById('cd'); if(!el){ clearInterval(payTimer); return; }
+  const left = Math.max(0, S.holdUntil - Date.now());
+  el.textContent = `${String(Math.floor(left/6e4)).padStart(2,'0')}:${String(Math.floor(left/1e3)%60).padStart(2,'0')}`;
+  if(!left) expire();
+}
+function pay(r){
+  const el = document.getElementById('pr'), btn = document.getElementById('pbtn');
+  document.getElementById('pst').innerHTML = pbadge('PROCESSING'); btn.style.display = 'none';
+  el.innerHTML = '<div class="alert warn">Đang chờ phản hồi từ cổng thanh toán…</div>';
+  setTimeout(()=>{
+    if(!document.getElementById('pr')) return;
+    if(r==='ok') return createOrder();
+    document.getElementById('pst').innerHTML = pbadge('FAILED'); btn.style.display = 'flex';
+    el.innerHTML = '<div class="alert err">Giao dịch thất bại. Bạn chưa bị trừ tiền — vui lòng thử lại hoặc đổi phương thức. Giữ chỗ vẫn còn hiệu lực đến khi hết giờ.</div>';
+  }, 900);
+}
+function expire(){
+  clearInterval(payTimer); S.order = null; S.holdUntil = null; save();
+  document.getElementById('pst').innerHTML = pbadge('TIMEOUT'); document.getElementById('pbtn').style.display = 'none';
+  document.getElementById('pr').innerHTML = '<div class="alert err"><b>Hết thời gian giữ chỗ.</b> Giữ chỗ tạm đã được giải phóng và đơn chưa được tạo. Giỏ thuê của bạn vẫn còn. <a href="#/cart">Quay lại giỏ thuê</a></div>';
+}
+function createOrder(){
+  clearInterval(payTimer);
+  const c = costs(), i = S.info;
+  const o = {id:S.order, owner:ME?.email||null, name:i.name, phone:i.phone, email:i.email, method:i.method, addr:i.addr, from:S.cart.from, to:S.cart.to,
+    items:S.cart.items.map(it=>({id:it.id, qty:it.qty, price:byId(it.id).price, deposit:byId(it.id).deposit})), ship:c.ship, status:'CONFIRMED', paidAt:new Date().toLocaleString('vi-VN')};
+  ORDERS.unshift(o); saveOrders();
+  S.lastOrder = o.id; S.lookup = o.id; S.cart = null; S.order = null; S.holdUntil = null; save();
+  location.hash = '#/confirm';
 }
 
-pages.confirm = () => needItem() || (() => { const c = costs(), i = S.info; return shell(`<div class="wrap" style="max-width:760px">
+pages.confirm = () => { const o = ORDERS.find(x=>x.id===S.lastOrder); if(!o) return needCart() || pages.home(); const t = ototal(o);
+  return shell(`<div class="wrap" style="max-width:760px">
   <div class="card" style="text-align:center;margin-top:32px"><div style="font-size:64px">✅</div><h1>Bạn đã đặt thuê thành công!</h1>
-   <p>Mã đơn thuê: <b>${S.order}</b> · <span class="badge b-available">CONFIRMED</span></p><p class="muted">Xác nhận lúc ${S.paidAt||''}</p></div>
+   <p>Mã đơn thuê: <b>${o.id}</b> · ${obadge(o.status)}</p><p class="muted">Xác nhận lúc ${o.paidAt}</p></div>
   <div class="grid g2" style="margin-top:20px"><div class="card"><h3>Thông tin Reservation</h3>
-   <div class="row"><span>Thiết bị</span><b>${c.m.name} × ${S.item.qty}</b></div><div class="row"><span>Ngày nhận</span><b>${vn(S.item.from)}</b></div>
-   <div class="row"><span>Ngày trả</span><b>${vn(S.item.to)}</b></div><div class="row"><span>Phương thức</span><b>${i.method==='ship'?'Giao hàng':'Tại chi nhánh'}</b></div>
-   ${i.method==='ship'?`<div class="row"><span>Địa chỉ</span><b>${i.addr}</b></div>`:''}</div>
-  <div class="card"><h3>Thông tin tài chính</h3>${summary(c).replace('Tổng thanh toán','Đã thanh toán')}</div></div>
-  <div style="text-align:center;margin-top:24px"><a class="btn" href="#/">Về trang chủ</a></div></div>`); })();
+   ${o.items.map(i=>`<div class="row"><span>Thiết bị</span><b>${esc(byId(i.id).name)} × ${i.qty}</b></div>`).join('')}<div class="row"><span>Ngày nhận</span><b>${vn(o.from)}</b></div>
+   <div class="row"><span>Ngày trả</span><b>${vn(o.to)}</b></div><div class="row"><span>Phương thức</span><b>${o.method==='ship'?'Giao hàng':'Tại chi nhánh'}</b></div>
+   ${o.method==='ship'?`<div class="row"><span>Địa chỉ</span><b>${esc(o.addr)}</b></div>`:''}</div>
+  <div class="card"><h3>Thông tin tài chính</h3><div class="row"><span>Phí thuê</span><b>${fmt(t.rent)}</b></div><div class="row"><span>Tiền cọc</span><b>${fmt(t.dep)}</b></div><div class="row"><span>Phí giao hàng</span><b>${fmt(o.ship)}</b></div><div class="row total"><span>Đã thanh toán</span><span>${fmt(t.total)}</span></div></div></div>
+  <div style="text-align:center;margin-top:24px;display:flex;gap:12px;justify-content:center"><a class="btn" href="#/order/${o.id}">Theo dõi đơn thuê</a><a class="btn ghost" href="#/">Về trang chủ</a></div></div>`); };
+
+// ---------- FR-003.11: Tra cứu và theo dõi đơn thuê ----------
+pages.orders = () => {
+  const mine = ME ? ORDERS.filter(o=>o.owner===ME.email || o.email===ME.email) : [];
+  return shell(`<div class="wrap" style="max-width:900px"><div class="crumb"><a href="#/">Trang chủ</a> / Đơn thuê</div>
+   ${ME ? `<h1>Đơn thuê của tôi</h1>${mine.length ? `<div class="grid" style="gap:12px">${mine.map(o=>`<a class="card" href="#/order/${o.id}" style="color:var(--text)"><div class="ph" style="margin:0"><b>${o.id}</b>${obadge(o.status)}</div>
+     <p style="margin:8px 0 0">${esc(oitems(o))}</p><small class="muted">${vn(o.from)} → ${vn(o.to)} · ${fmt(ototal(o).total)}</small></a>`).join('')}</div>` : '<p class="muted">Bạn chưa có đơn thuê nào.</p>'}` : ''}
+   <form class="card" id="lk" style="margin-top:24px" onsubmit="event.preventDefault();lookup()"><h3>Tra cứu đơn thuê</h3>
+    <div class="grid g3" style="gap:12px;align-items:end"><label class="f" style="margin:0">Mã đơn thuê<input name="id" required placeholder="RM-00125"></label>
+    <label class="f" style="margin:0">Số điện thoại đặt thuê<input name="phone" required placeholder="0901234567"></label><button class="btn">Tra cứu</button></div><div id="lkm"></div>
+    ${ME?'':'<p class="muted" style="margin-bottom:0">Hoặc <a href="#/login" onclick="S.next=\'#/orders\';save()">đăng nhập</a> để xem tất cả đơn của bạn.</p>'}</form></div>`);
+};
+function lookup(){
+  const f = document.getElementById('lk'), o = ORDERS.find(x=>x.id===f.id.value.trim().toUpperCase() && x.phone===f.phone.value.trim());
+  if(!o) return document.getElementById('lkm').innerHTML = '<div class="alert err">Không tìm thấy đơn thuê khớp mã đơn và số điện thoại.</div>';
+  S.lookup = o.id; save(); location.hash = '#/order/'+o.id;
+}
+const canView = o => isStaff() || (ME && (o.owner===ME.email || o.email===ME.email)) || S.lookup===o.id;
+pages.order = (q,id) => {
+  const o = ORDERS.find(x=>x.id===id);
+  if(!o || !canView(o)) return pages.orders();
+  const t = ototal(o), cur = o.status==='CANCELLED' ? -1 : ORDER_STEPS.findIndex(s=>s[1]===o.status);
+  const inc = INCIDENTS.filter(x=>x.order===o.id), canReport = ['CONFIRMED','ASSIGNED','RENTED','RETURNED'].includes(o.status);
+  return shell(`<div class="wrap" style="max-width:960px"><div class="crumb"><a href="#/orders">Đơn thuê</a> / ${o.id}</div>
+   ${S.flash?`<div class="alert ok">${S.flash}</div>`:''}
+   <div class="ph"><h1>Đơn thuê ${o.id}</h1>${obadge(o.status)}</div>
+   ${o.status==='PENDING_PAYMENT'?'<div class="alert warn">Đơn chưa thanh toán. Giữ chỗ sẽ tự hủy khi hết thời hạn.</div>':stepper(cur, ORDER_STEPS.map(s=>s[0]))}
+   <div class="grid g2"><div class="card"><h3>Thiết bị</h3>${o.items.map(i=>`<div class="row"><span>${ICON[byId(i.id).cat]} ${esc(byId(i.id).name)} × ${i.qty}</span><b>${fmt(i.price*t.d*i.qty)}</b></div>`).join('')}
+     <div class="row"><span>Thời gian</span><b>${vn(o.from)} → ${vn(o.to)} (${t.d} ngày)</b></div><div class="row"><span>Nhận thiết bị</span><b>${o.method==='ship'?'Giao tận nơi':'Tại chi nhánh HCM 01'}</b></div>
+     ${o.method==='ship'?`<div class="row"><span>Địa chỉ</span><b>${esc(o.addr)}</b></div>`:''}</div>
+    <div class="card"><h3>Tài chính</h3><div class="row"><span>Phí thuê</span><b>${fmt(t.rent)}</b></div><div class="row"><span>Tiền cọc</span><b>${fmt(t.dep)}</b></div><div class="row"><span>Phí giao hàng</span><b>${fmt(o.ship||0)}</b></div>
+     <div class="row total"><span>${o.paidAt?'Đã thanh toán':'Cần thanh toán'}</span><span>${fmt(t.total)}</span></div>${o.paidAt?`<small class="muted">Thanh toán lúc ${o.paidAt}</small>`:''}</div></div>
+   <div class="card" style="margin-top:20px"><div class="ph" style="margin:0 0 8px"><h3 style="margin:0">Sự cố đã báo</h3>${canReport?`<a class="btn sm" href="#/report/${o.id}">Báo sự cố</a>`:''}</div>
+    ${inc.length ? `<div class="tbl"><table><tr><th>Mã</th><th>Loại</th><th>Nội dung</th><th>Thời điểm</th><th>Trạng thái</th></tr>${inc.map(x=>`<tr><td>${x.id}</td><td>${esc(x.type)}</td><td>${esc(x.desc)}${x.reply?`<br><small class="muted">Phản hồi: ${esc(x.reply)}</small>`:''}</td><td>${x.at}</td><td>${ibadge(x.status)}</td></tr>`).join('')}</table></div>` : '<p class="muted" style="margin:0">Chưa có sự cố nào.</p>'}</div></div>`);
+};
+
+// ---------- FR-007.01–02: Khách báo sự cố ----------
+const ITYPES = ['Thiết bị lỗi khi nhận','Thiếu phụ kiện','Hư hỏng trong lúc sử dụng','Mất thiết bị','Khác'];
+pages.report = (q,id) => {
+  const o = ORDERS.find(x=>x.id===id); if(!o || !canView(o)) return pages.orders();
+  return shell(`<div class="wrap" style="max-width:640px"><div class="crumb"><a href="#/order/${o.id}">Đơn ${o.id}</a> / Báo sự cố</div>
+  <form class="card" id="rp" onsubmit="event.preventDefault();sendReport('${o.id}')"><h1>Báo sự cố</h1>
+   <label class="f req">Loại sự cố<select name="type" onchange="rpHint()">${ITYPES.map(t=>`<option>${t}</option>`).join('')}</select></label>
+   <label class="f req">Thiết bị liên quan<select name="model">${o.items.map(i=>`<option value="${i.id}">${esc(byId(i.id).name)}</option>`).join('')}</select></label>
+   <label class="f req">Mô tả<textarea name="desc" rows="4" required minlength="10" placeholder="Mô tả tình trạng, thời điểm phát hiện…"></textarea></label>
+   <label class="f">Ảnh minh chứng<input type="file" name="photos" accept="image/*" multiple></label>
+   <div class="note" id="rph" style="margin-bottom:16px">Hư hỏng hoặc thiếu phụ kiện có sẵn khi nhận nên được báo trong 24 giờ sau khi nhận thiết bị.</div>
+   <div style="display:flex;gap:12px"><a class="btn ghost" href="#/order/${o.id}">Hủy</a><button class="btn">Gửi yêu cầu</button></div></form></div>`);
+};
+function rpHint(){ const t = document.getElementById('rp').type.value;
+  document.getElementById('rph').textContent = t==='Mất thiết bị' ? 'Trường hợp mất trộm vui lòng đính kèm xác nhận trình báo của cơ quan công an. Nhân viên sẽ liên hệ để xử lý bồi thường theo chính sách.'
+    : 'Hư hỏng hoặc thiếu phụ kiện có sẵn khi nhận nên được báo trong 24 giờ sau khi nhận thiết bị.'; }
+function sendReport(oid){
+  const f = document.getElementById('rp'), o = ORDERS.find(x=>x.id===oid);
+  INCIDENTS.unshift({id:'SC-'+String(INCIDENTS.length+1).padStart(4,'0'), order:oid, cus:o.name, model:f.model.value, type:f.type.value, desc:f.desc.value.trim(),
+    photos:[...f.photos.files].map(x=>x.name), at:new Date().toLocaleString('vi-VN'), status:'SUBMITTED'});
+  saveInc(); S.flash = 'Đã gửi yêu cầu. Nhân viên RentMate sẽ xem xét và phản hồi.'; save(); location.hash = '#/order/'+oid;
+}
 
 // ---------- Staff & Admin Dashboard ----------
 const NAV = [['Tổng quan',[['admin','Operations Dashboard']]],['Đơn thuê',[['admin/orders','Danh sách đơn']]],['Thiết bị',[['admin/assets','Asset Inventory'],['admin/assign','Assignment']]],
   ['Giao nhận',[['admin/pre','Pre-Inspection'],['admin/handover','Handover'],['admin/return','Return']]],['Kiểm tra',[['admin/post','Post-Inspection']]],
-  ['Tài chính',[['admin/settlement','Settlement & Refund']]],['Bảo trì',[['admin/maintenance','Maintenance & Retired']]]];
+  ['Tài chính',[['admin/incidents','Yêu cầu sự cố'],['admin/settlement','Settlement & Refund']]],['Bảo trì',[['admin/maintenance','Maintenance & Retired']]],
+  ['Quản trị (Admin)',[['admin/products','Sản phẩm & danh mục']]]];
 const dash = (cur, body) => `<div class="admin"><aside class="side"><a class="logo" href="#/admin">Rent<span style="color:#60a5fa">Mate</span></a>
-  ${NAV.map(([g,items])=>`<h4>${g}</h4>`+items.map(([h,t])=>`<a href="#/${h}" class="${cur===h?'on':''}">${t}</a>`).join('')).join('')}
-  <h4>&nbsp;</h4><a href="#/">← Customer Website</a></aside><main class="main">${body}</main></div>`;
+  ${NAV.filter(([g])=>!g.includes('Admin') || ME?.role==='admin').map(([g,items])=>`<h4>${g}</h4>`+items.map(([h,t])=>`<a href="#/${h}" class="${cur===h?'on':''}">${t}</a>`).join('')).join('')}
+  <h4>&nbsp;</h4><a href="#/">← Customer Website</a>
+  <div style="border-top:1px solid rgba(255,255,255,.1);margin-top:16px;padding:12px 8px 0;font-size:14px">👤 ${esc(ME?.name)}<br><small style="color:#64748b">${ROLE[ME?.role]||''}</small><br><a href="#/" onclick="logout()" style="padding:8px 0">Đăng xuất</a></div>
+  </aside><main class="main">${body}</main></div>`;
 const assetRow = a => `<tr><td><b>${a.sn}</b></td><td>${byId(a.model).name}</td><td>${a.branch}</td><td>${badge(a.status)}</td><td><a class="btn sm ghost" href="#/admin/asset/${a.sn}">Xem chi tiết</a></td></tr>`;
 const assetTable = list => `<div class="tbl"><table><tr><th>Serial</th><th>Thiết bị</th><th>Chi nhánh</th><th>Trạng thái</th><th></th></tr>${list.map(assetRow).join('')}</table></div>`;
 
@@ -387,16 +643,19 @@ pages.admin = () => {
     <small class="muted">Miễn phí 60 phút đầu · 61 phút–4 giờ: 50% giá ngày · từ 4 giờ: 100% giá ngày</small></div>
    <div class="card"><h3>Sắp nhận trả</h3>${[['RM-00110','Lê Hương','Canon R6 II × 1','11/12'],['RM-00112','Phan Khoa','DJI Mavic 3 Pro × 1','12/12']].map(o=>`<div class="row" style="border-bottom:1px solid var(--border)"><span><b>${o[0]}</b> · ${o[1]}<br><small class="muted">${o[2]} · trả ${o[3]}</small></span><a class="btn sm ghost" href="#/admin/return">Tiếp nhận</a></div>`).join('')}</div></div>`);
 };
-pages['admin/orders'] = () => dash('admin/orders', `<div class="ph"><h1>Danh sách đơn thuê</h1></div><div class="tbl"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Thiết bị</th><th>Thời gian</th><th>Trạng thái</th><th></th></tr>
-  ${[['RM-00125','Nguyễn Văn An','Sony A7 IV × 2','10/12 → 15/12','CONFIRMED','admin/assign','Gán thiết bị'],['RM-00126','Trần Bảo','DJI Mavic 3 Pro × 1','10/12 → 12/12','ASSIGNED','admin/pre','Pre-check'],['RM-00110','Lê Hương','Canon R6 II × 1','05/12 → 11/12','RENTED','admin/return','Nhận trả'],['RM-00127','Hồ Linh','Rode GO II × 2','14/12 → 16/12','PENDING_PAYMENT','admin/orders','—']]
-   .map(o=>`<tr><td><b>${o[0]}</b></td><td>${o[1]}</td><td>${o[2]}</td><td>${o[3]}</td><td><span class="badge b-assigned">${o[4]}</span></td><td><a class="btn sm ghost" href="#/${o[5]}">${o[6]}</a></td></tr>`).join('')}</table></div>`);
+const NEXT_ACT = {CONFIRMED:['admin/assign','Gán thiết bị'],ASSIGNED:['admin/pre','Pre-check'],RENTED:['admin/return','Nhận trả'],RETURNED:['admin/settlement','Đối soát']};
+pages['admin/orders'] = q => { const st = q.get('st')||'', list = ORDERS.filter(o=>!st||o.status===st);
+  return dash('admin/orders', `<div class="ph"><h1>Danh sách đơn thuê</h1><select style="width:auto" onchange="location.hash='#/admin/orders'+(this.value?'?st='+this.value:'')"><option value="">Tất cả trạng thái</option>${Object.entries(OST).map(([k,v])=>`<option value="${k}" ${k===st?'selected':''}>${v[1]}</option>`).join('')}</select></div>
+  <div class="tbl"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Thiết bị</th><th>Thời gian</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr>
+  ${list.map(o=>`<tr><td><a href="#/order/${o.id}"><b>${o.id}</b></a></td><td>${esc(o.name)}<br><small class="muted">${esc(o.phone)}</small></td><td>${esc(oitems(o))}</td><td>${vn(o.from)} → ${vn(o.to)}</td><td>${fmt(ototal(o).total)}</td><td>${obadge(o.status)}</td>
+   <td>${NEXT_ACT[o.status]?`<a class="btn sm ghost" href="#/${NEXT_ACT[o.status][0]}">${NEXT_ACT[o.status][1]}</a>`:''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Không có đơn.</td></tr>'}</table></div>`); };
 
 pages['admin/assets'] = q => {
   const sn=(q.get('sn')||'').toLowerCase(), st=q.get('st')||'', br=q.get('br')||'', cat=q.get('cat')||'';
   const list = ASSETS.filter(a=>a.sn.toLowerCase().includes(sn)||byId(a.model).name.toLowerCase().includes(sn)).filter(a=>(!st||a.status===st)&&(!br||a.branch===br)&&(!cat||byId(a.model).cat===cat));
   const opt = (arr,v) => arr.map(x=>`<option ${x[0]===v?'selected':''} value="${x[0]}">${x[1]}</option>`).join('');
   return dash('admin/assets', `<div class="ph"><h1>Quản lý thiết bị</h1><div style="display:flex;gap:8px;flex-wrap:wrap">
-   <button class="btn sm" onclick="alert('Form thêm thiết bị (demo)')">+ Thêm thiết bị mới</button><button class="btn sm ghost" onclick="scanQR()">📷 Quét QR</button><button class="btn sm ghost" onclick="exportCSV()">⬇ Xuất danh sách</button></div></div>
+   <a class="btn sm" href="#/admin/asset-edit/new">+ Thêm thiết bị mới</a><button class="btn sm ghost" onclick="scanQR()">📷 Quét QR</button><button class="btn sm ghost" onclick="exportCSV()">⬇ Xuất danh sách</button></div></div>
   <form class="card grid g5" style="gap:12px;align-items:end" onsubmit="event.preventDefault();location.hash='#/admin/assets?'+new URLSearchParams(new FormData(this))">
    <label class="f" style="margin:0">Serial / Model<input name="sn" value="${sn}" placeholder="SN-A7IV..."></label>
    <label class="f" style="margin:0">Danh mục<select name="cat">${catOpts(cat)}</select></label>
@@ -416,10 +675,10 @@ function exportCSV(){
 pages['admin/asset'] = (q,sn) => {
   const a = ASSETS.find(x=>x.sn===sn); if(!a) return dash('admin/assets','<h1>Không tìm thấy Asset '+sn+'</h1><a href="#/admin/assets">← Quay lại</a>');
   const m = byId(a.model), maint = MAINT.filter(x=>x.sn===sn);
-  return dash('admin/assets', `<a href="#/admin/assets">← Quản lý thiết bị</a><div class="ph" style="margin-top:12px"><h1>${a.sn}</h1>${badge(a.status)}</div>
+  return dash('admin/assets', `<a href="#/admin/assets">← Quản lý thiết bị</a><div class="ph" style="margin-top:12px"><h1>${a.sn}</h1><div style="display:flex;gap:8px;align-items:center">${badge(a.status)}<a class="btn sm ghost" href="#/admin/asset-edit/${a.sn}">Sửa thông tin</a></div></div>
   <div class="grid g3"><div class="card"><div class="thumb">${ICON[m.cat]}</div></div>
-   <div class="card" style="grid-column:span 2"><h3>${m.name}</h3><div class="row"><span>Danh mục</span><b>${m.cat}</b></div><div class="row"><span>Chi nhánh</span><b>${a.branch}</b></div>
-   <div class="row"><span>Tổng lượt thuê</span><b>${a.rents}</b></div><div class="row"><span>QR</span><b>▦ ${a.sn}</b></div><div class="row"><span>Phụ kiện chuẩn</span><b>${m.acc.join(', ')}</b></div></div></div>
+   <div class="card" style="grid-column:span 2"><h3>${esc(m.name)}</h3><div class="row"><span>Danh mục</span><b>${m.cat}</b></div><div class="row"><span>Chi nhánh</span><b>${a.branch}</b></div>
+   <div class="row"><span>Tổng lượt thuê</span><b>${a.rents}</b></div>${a.cost?`<div class="row"><span>Giá mua</span><b>${fmt(a.cost)}</b></div>`:''}${a.date?`<div class="row"><span>Ngày nhập</span><b>${vn(a.date)}</b></div>`:''}${a.note?`<div class="row"><span>Ghi chú</span><b>${esc(a.note)}</b></div>`:''}<div class="row"><span>QR</span><b>▦ ${a.sn}</b></div><div class="row"><span>Phụ kiện chuẩn</span><b>${m.acc.join(', ')}</b></div></div></div>
   <div class="tabs" id="tabs">${['Status Timeline','Rental History','Maintenance History'].map((t,i)=>`<button type="button" class="${i?'':'on'}" onclick="tab(${i})">${t}</button>`).join('')}</div>
   <div class="tp card"><div class="timeline"><div><b>${STATUS[a.status][1]}</b><br><small class="muted">28/11/2026 · Hệ thống</small></div><div><b>Available</b><br><small class="muted">20/11/2026 · Post-Inspection đạt · Lê Hoa</small></div><div><b>Returned/Inspection</b><br><small class="muted">19/11/2026 · Trần Minh</small></div><div><b>Rented</b><br><small class="muted">14/11/2026 · Handover RM-00101</small></div></div></div>
   <div class="tp" hidden><div class="tbl"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Thời gian thuê</th><th>Ngày giao</th><th>Trả thực tế</th><th>Kết quả kiểm tra</th><th>Nhân viên</th></tr>
@@ -534,15 +793,122 @@ function settleConfirm(id){
   const net = settleCalc(x).net;
   settleSet(id, net>0 ? 'RefundPending' : net<0 ? 'AwaitingPayment' : 'Completed');
 }
-function settleSet(id, st){ SETTLE.find(s=>s.id===id).st = st; route(); settleDetail(id); }
+function settleSet(id, st){ SETTLE.find(s=>s.id===id).st = st; LS.set('settle', SETTLE); route(); settleDetail(id); }
+
+// ---------- FR-009: Admin quản lý sản phẩm ----------
+const ADMIN_ONLY = ['admin/products','admin/product-edit'];
+pages['admin/products'] = () => dash('admin/products', `<div class="ph"><h1>Quản lý sản phẩm</h1><a class="btn sm" href="#/admin/product-edit/new">+ Thêm sản phẩm</a></div>
+  <div class="tbl"><table><tr><th>Sản phẩm</th><th>Danh mục</th><th>Giá/ngày</th><th>Tiền cọc</th><th>Asset</th><th>Hiển thị</th><th></th></tr>
+  ${MODELS.map(m=>`<tr><td>${ICON[m.cat]} <b>${esc(m.name)}</b><br><small class="muted">${m.id} · ${esc(m.brand)}</small></td><td>${m.cat}</td><td>${fmt(m.price)}</td><td>${fmt(m.deposit)}</td>
+   <td>${ASSETS.filter(a=>a.model===m.id && a.status!=='RETIRED').length} / ${m.units}</td>
+   <td><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${m.visible!==false?'checked':''} onchange="toggleVisible('${m.id}',this.checked)">${m.visible!==false?'Đang hiện':'Đang ẩn'}</label></td>
+   <td><a class="btn sm ghost" href="#/admin/product-edit/${m.id}">Sửa</a></td></tr>`).join('')}</table></div>
+  <p class="muted" style="font-size:13px">Cột Asset: số thiết bị vật lý đang khai thác / số lượng dùng để tính khả dụng.</p>`);
+function toggleVisible(id, on){ byId(id).visible = on; LS.set('models', MODELS); route(); }
+pages['admin/product-edit'] = (q,id) => {
+  const isNew = id==='new', m = isNew ? {id:'',name:'',brand:'',cat:'Camera',price:'',deposit:'',units:1,hl:[],specs:{},acc:[],desc:'',visible:true} : byId(id);
+  if(!m) return dash('admin/products','<h1>Không tìm thấy sản phẩm</h1>');
+  return dash('admin/products', `<a href="#/admin/products">← Quản lý sản phẩm</a><h1 style="margin-top:12px">${isNew?'Thêm sản phẩm':'Sửa sản phẩm '+esc(m.name)}</h1>
+  <form class="card" id="pf" style="max-width:820px" onsubmit="event.preventDefault();saveProduct(${isNew})">
+   <div class="grid g2" style="gap:12px">
+    <label class="f req">Mã sản phẩm (slug)<input name="id" required pattern="[a-z0-9-]+" title="Chữ thường, số, dấu gạch ngang" value="${m.id}" ${isNew?'':'readonly'}></label>
+    <label class="f req">Tên sản phẩm<input name="name" required value="${esc(m.name)}"></label>
+    <label class="f req">Thương hiệu<input name="brand" required value="${esc(m.brand)}"></label>
+    <label class="f req">Danh mục<select name="cat">${CATS.map(c=>`<option ${c[0]===m.cat?'selected':''}>${c[0]}</option>`).join('')}</select></label>
+    <label class="f req">Giá thuê / ngày (VNĐ)<input name="price" type="number" min="0" step="10000" required value="${m.price}"></label>
+    <label class="f req">Tiền cọc / thiết bị (VNĐ)<input name="deposit" type="number" min="0" step="100000" required value="${m.deposit}"></label>
+    <label class="f req">Số thiết bị khai thác (Asset Pool)<input name="units" type="number" min="0" required value="${m.units}"></label>
+    <label class="f">Ảnh sản phẩm<input name="img" type="file" accept="image/*" multiple></label></div>
+   <label class="f">Mô tả<textarea name="desc" rows="3">${esc(m.desc)}</textarea></label>
+   <label class="f">Đặc điểm nổi bật (mỗi dòng một ý)<textarea name="hl" rows="3">${esc(m.hl.join('\n'))}</textarea></label>
+   <label class="f">Thông số kỹ thuật (mỗi dòng: Tên: Giá trị)<textarea name="specs" rows="4">${esc(Object.entries(m.specs).map(([k,v])=>k+': '+v).join('\n'))}</textarea></label>
+   <label class="f">Phụ kiện đi kèm (cách nhau bởi dấu phẩy)<input name="acc" value="${esc(m.acc.join(', '))}"></label>
+   <label style="display:flex;gap:8px;margin-bottom:16px"><input type="checkbox" name="visible" ${m.visible!==false?'checked':''}>Hiển thị trên website</label>
+   <div id="pfm"></div><div style="display:flex;gap:12px"><a class="btn ghost" href="#/admin/products">Hủy</a><button class="btn">Lưu sản phẩm</button></div></form>`);
+};
+function saveProduct(isNew){
+  const f = document.getElementById('pf'), id = f.id.value.trim();
+  if(isNew && byId(id)) return document.getElementById('pfm').innerHTML = '<div class="alert err" style="margin:0 0 12px">Mã sản phẩm đã tồn tại.</div>';
+  const lines = s => s.split('\n').map(x=>x.trim()).filter(Boolean);
+  const data = {id, name:f.name.value.trim(), brand:f.brand.value.trim(), cat:f.cat.value, price:+f.price.value, deposit:+f.deposit.value, units:+f.units.value,
+    desc:f.desc.value.trim(), hl:lines(f.hl.value), acc:f.acc.value.split(',').map(x=>x.trim()).filter(Boolean), visible:f.visible.checked,
+    specs:Object.fromEntries(lines(f.specs.value).map(l=>{ const k = l.indexOf(':'); return k>0 ? [l.slice(0,k).trim(), l.slice(k+1).trim()] : [l,'']; }))};
+  if(isNew) MODELS.push(data); else Object.assign(byId(id), data);
+  LS.set('models', MODELS); location.hash = '#/admin/products';
+}
+
+// ---------- FR-005.01: Thêm / sửa thiết bị vật lý ----------
+const BRANCHES = ['HCM 01','HCM 02','HN 01'];
+pages['admin/asset-edit'] = (q,sn) => {
+  const isNew = sn==='new', a = isNew ? {sn:'',model:MODELS[0].id,branch:'HCM 01',status:'AVAILABLE',cost:'',date:iso(today()),note:''} : ASSETS.find(x=>x.sn===sn);
+  if(!a) return dash('admin/assets','<h1>Không tìm thấy Asset</h1>');
+  return dash('admin/assets', `<a href="#/admin/assets">← Quản lý thiết bị</a><h1 style="margin-top:12px">${isNew?'Thêm thiết bị mới':'Sửa thiết bị '+a.sn}</h1>
+  <form class="card" id="af" style="max-width:720px" onsubmit="event.preventDefault();saveAsset(${isNew})">
+   <div class="grid g2" style="gap:12px">
+    <label class="f req">Serial Number<input name="sn" required pattern="[A-Za-z0-9-]+" title="Chữ, số, dấu gạch ngang" value="${a.sn}" ${isNew?'':'readonly'} oninput="qrp.textContent=this.value.toUpperCase()||'—'"></label>
+    <label class="f req">Model (Product)<select name="model">${MODELS.map(m=>`<option value="${m.id}" ${m.id===a.model?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>
+    <label class="f req">Chi nhánh<select name="branch">${BRANCHES.map(b=>`<option ${b===a.branch?'selected':''}>${b}</option>`).join('')}</select></label>
+    <label class="f req">Trạng thái<select name="status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===a.status?'selected':''}>${v[1]}</option>`).join('')}</select></label>
+    <label class="f">Giá mua (VNĐ)<input name="cost" type="number" min="0" step="100000" value="${a.cost||''}"></label>
+    <label class="f">Ngày nhập<input name="date" type="date" value="${a.date||''}"></label></div>
+   <label class="f">Ghi chú tình trạng<textarea name="note" rows="2">${esc(a.note)}</textarea></label>
+   <div class="card" style="display:flex;gap:16px;align-items:center;margin-bottom:16px;padding:14px"><div style="font-size:40px">▦</div><div><small class="muted">Mã QR in tem dán lên thiết bị</small><br><b id="qrp">${a.sn||'—'}</b></div></div>
+   ${isNew?'':'<p class="muted" style="font-size:13px">Đổi trạng thái thủ công chỉ dùng khi điều chỉnh sai lệch; luồng thường đi qua Assignment, Handover, Return và Inspection.</p>'}
+   <div id="afm"></div><div style="display:flex;gap:12px"><a class="btn ghost" href="#/admin/assets">Hủy</a><button class="btn">Lưu thiết bị</button></div></form>`);
+};
+function saveAsset(isNew){
+  const f = document.getElementById('af'), sn = f.sn.value.trim().toUpperCase();
+  if(isNew && ASSETS.some(a=>a.sn===sn)) return document.getElementById('afm').innerHTML = '<div class="alert err" style="margin:0 0 12px">Serial đã tồn tại. Mỗi Asset phải có mã định danh duy nhất.</div>';
+  const data = {sn, model:f.model.value, branch:f.branch.value, status:f.status.value, cost:+f.cost.value||0, date:f.date.value, note:f.note.value.trim()};
+  if(isNew) ASSETS.push({...data, rents:0}); else Object.assign(ASSETS.find(a=>a.sn===sn), data);
+  LS.set('assets', ASSETS); location.hash = '#/admin/asset/'+sn;
+}
+
+// ---------- FR-007.03: Nhân viên duyệt sự cố ----------
+pages['admin/incidents'] = q => {
+  const st = q.get('st')||'', list = INCIDENTS.filter(x=>!st||x.status===st);
+  return dash('admin/incidents', `<div class="ph"><h1>Yêu cầu sự cố</h1></div>
+  <div class="grid g4">${Object.keys(IST).map(s=>`<a class="card kpi" href="#/admin/incidents?st=${s}" style="color:var(--text)"><span class="muted">${IST[s][1]}</span><div class="n">${INCIDENTS.filter(x=>x.status===s).length}</div></a>`).join('')}</div>
+  <p>${st?`Đang lọc: ${ibadge(st)} <a href="#/admin/incidents">Bỏ lọc</a>`:''}</p>
+  <div class="tbl"><table><tr><th>Mã</th><th>Đơn thuê</th><th>Khách hàng</th><th>Loại</th><th>Thời điểm</th><th>Trạng thái</th><th></th></tr>
+   ${list.map(x=>`<tr><td><b>${x.id}</b></td><td><a href="#/order/${x.order}">${x.order}</a></td><td>${esc(x.cus)}</td><td>${esc(x.type)}</td><td>${x.at}</td><td>${ibadge(x.status)}</td><td><button class="btn sm ghost" onclick="incDetail('${x.id}')">Xem</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Không có yêu cầu.</td></tr>'}</table></div><div id="idt"></div>`);
+};
+function incDetail(id){
+  const x = INCIDENTS.find(i=>i.id===id);
+  const act = {
+    SUBMITTED:`<button class="btn" onclick="incSet('${id}','REVIEWING')">Nhận xử lý</button>`,
+    REVIEWING:`<label class="f">Khoản phí ghi nhận vào Settlement (VNĐ, 0 nếu không thu)<input type="number" id="ifee" min="0" step="50000" value="0"></label>
+      <label class="f">Phản hồi cho khách / lý do<textarea id="inote" rows="2"></textarea></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="incDecide('${id}',true)">Chấp nhận</button><button class="btn danger" onclick="incDecide('${id}',false)">Từ chối</button></div>`,
+  }[x.status] || `<div class="alert ${x.status==='APPROVED'?'ok':'err'}">${IST[x.status][1]} bởi ${esc(x.by||'—')}${x.fee?` · Phí ${fmt(x.fee)} đã chuyển sang Settlement`:''}${x.reply?`<br>Phản hồi: ${esc(x.reply)}`:''}</div>`;
+  document.getElementById('idt').innerHTML = `<div class="card" style="margin-top:20px;max-width:680px"><div class="ph" style="margin:0 0 8px"><h3 style="margin:0">${x.id} – ${esc(x.type)}</h3>${ibadge(x.status)}</div>
+   <div class="row"><span class="muted">Đơn thuê</span><b>${x.order} · ${esc(x.cus)}</b></div><div class="row"><span class="muted">Thiết bị</span><b>${esc(byId(x.model)?.name||x.model)}</b></div>
+   <div class="row"><span class="muted">Thời điểm báo</span><b>${x.at}</b></div><p><b>Mô tả:</b> ${esc(x.desc)}</p>
+   <p class="muted">Ảnh minh chứng: ${x.photos?.length ? x.photos.map(esc).join(', ') : 'không có'}</p>${act}</div>`;
+}
+function incSet(id, st){ const x = INCIDENTS.find(i=>i.id===id); x.status = st; x.by = ME?.name; saveInc(); route(); incDetail(id); }
+function incDecide(id, ok){
+  const x = INCIDENTS.find(i=>i.id===id), fee = +document.getElementById('ifee').value||0, note = document.getElementById('inote').value.trim();
+  if(!ok && !note) return alert('Cần ghi lý do từ chối.');
+  x.status = ok ? 'APPROVED' : 'REJECTED'; x.reply = note; x.by = ME?.name; x.fee = ok ? fee : 0;
+  if(ok && fee){ // chuyển khoản phí sang hồ sơ Settlement của đơn
+    let s = SETTLE.find(z=>z.id===x.order);
+    if(!s){ const o = ORDERS.find(z=>z.id===x.order); s = {id:x.order, cus:x.cus, model:x.model, dep:o?ototal(o).dep:0, late:0, dmg:0, st:'Draft'}; SETTLE.unshift(s); }
+    s.dmg += fee; s.note = [s.note, `${x.id}: ${x.type}`].filter(Boolean).join('; '); LS.set('settle', SETTLE);
+  }
+  saveInc(); route(); incDetail(id);
+}
 
 // ---------- Router ----------
 function route(){
   const [path, qs] = location.hash.slice(2).split('?'), q = new URLSearchParams(qs||'');
   const parts = (path||'').split('/'), key = parts[0]==='admin' ? parts.slice(0,2).join('/') : parts[0]||'home';
-  const fn = pages[key] || (key==='#how'?pages.home:null);
+  // FR-008: Dashboard chỉ cho nhân viên/admin; trang quản trị sản phẩm chỉ cho admin
+  if(key.startsWith('admin') && !isStaff()){ S.next = location.hash; save(); location.hash = '#/login'; return; }
+  const fn = ADMIN_ONLY.includes(key) && ME.role!=='admin' ? () => dash(key, '<h1>Không có quyền truy cập</h1><p class="muted">Chức năng này chỉ dành cho Admin.</p>') : pages[key];
   document.getElementById('app').innerHTML = fn ? fn(q, parts[key.split('/').length]) : pages.home(q);
-  if(location.hash==='#/#how') document.getElementById('how')?.scrollIntoView(); else scrollTo(0,0);
+  if(path?.startsWith('#')) document.getElementById(path.slice(1))?.scrollIntoView(); else scrollTo(0,0);
+  if(S.flash){ S.flash = null; save(); }
   if(key==='admin/assign'){ picked.length=0; renderPicked(); }
   if(key==='product' && document.getElementById('bk')) document.getElementById('bk').dispatchEvent(new Event('input'));
 }
