@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RentMate</title>
+<style>
+:root{--navy:#172554;--blue:#2563EB;--light:#EFF6FF;--bg:#F8FAFC;--surface:#fff;--text:#0F172A;--muted:#64748B;--border:#E2E8F0;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+a{color:var(--blue);text-decoration:none}
+h1,h2,h3{margin:0 0 .5em;color:var(--navy)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn.sm{padding:6px 12px;font-size:14px}
+.btn.danger{background:#DC2626;border-color:#DC2626}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+input,select,textarea{font:inherit;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);width:100%}
+input[type=checkbox],input[type=radio]{width:auto}
+label.f{display:block;font-size:14px;color:var(--muted);margin-bottom:12px}
+label.f>input,label.f>select,label.f>textarea{margin-top:4px}
+.req::after{content:" *";color:#DC2626}
+.muted{color:var(--muted)}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:860px){.g2,.g3,.g4,.g5,.split,.listing{grid-template-columns:1fr!important}}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{padding:12px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
+th{color:var(--muted);font-weight:600;background:var(--bg)}
+.tbl{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.total{font-size:20px;font-weight:700;color:var(--navy);border-top:1px solid var(--border);margin-top:8px;padding-top:12px}
+.note{background:var(--light);border-radius:8px;padding:12px;font-size:14px;color:var(--navy)}
+.alert{border-radius:8px;padding:12px;font-size:14px;margin-top:12px}
+.ok{background:#DCFCE7;color:#166534}.warn{background:#FEF3C7;color:#92400E}.err{background:#FEE2E2;color:#991B1B}
+/* header */
+header.top{background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+header.top .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.logo{font-weight:800;font-size:22px;color:var(--navy)}.logo span{color:var(--blue)}
+header nav{display:flex;gap:20px;flex:1}header nav a{color:var(--text)}
+@media(max-width:600px){header nav{display:none}}
+.hero{background:linear-gradient(120deg,var(--navy),#1e3a8a 60%,var(--blue));color:#fff;padding:80px 0 120px}
+.hero h1{color:#fff;font-size:clamp(32px,5vw,52px)}
+.hero .btn.ghost{color:#fff;border-color:#fff}
+.qs{margin-top:-48px;display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:12px;align-items:end}
+@media(max-width:860px){.qs{grid-template-columns:1fr}}
+.thumb{aspect-ratio:4/3;border-radius:8px;background:var(--light);display:grid;place-items:center;font-size:56px}
+.cat{text-align:center;cursor:pointer;transition:.15s}.cat:hover,.pcard:hover{border-color:var(--blue);transform:translateY(-2px)}
+.pcard{display:flex;flex-direction:column;gap:8px;transition:.15s}
+.price{font-weight:700;color:var(--blue)}
+.step{text-align:center}.step b{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;margin-bottom:8px}
+section{padding:48px 0}
+.crumb{font-size:14px;color:var(--muted);margin:24px 0 8px}
+.listing{display:grid;grid-template-columns:24% 1fr;gap:24px;align-items:start}
+.split{display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start}
+.sticky{position:sticky;top:84px}
+.gallery-main{font-size:140px;aspect-ratio:16/10}
+.thumbs{display:flex;gap:8px;margin-top:8px}.thumbs .thumb{width:72px;font-size:28px;cursor:pointer;border:2px solid transparent}.thumbs .thumb.on{border-color:var(--blue)}
+.stepper{display:flex;gap:8px;margin:24px 0}.stepper div{flex:1;padding:10px;border-radius:8px;background:#fff;border:1px solid var(--border);font-size:14px;text-align:center}
+.stepper .on{background:var(--blue);color:#fff;border-color:var(--blue)}.stepper .done{background:var(--light);color:var(--blue)}
+.spinner{width:48px;height:48px;border:5px solid var(--light);border-top-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{background:var(--navy);color:#cbd5e1;padding:32px 0;margin-top:48px;font-size:14px}
+/* badges */
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-available{background:#DCFCE7;color:#166534}.b-reserved{background:#FEF9C3;color:#854D0E}.b-assigned{background:#DBEAFE;color:#1D4ED8}
+.b-rented{background:#EDE9FE;color:#6D28D9}.b-returned{background:#FFEDD5;color:#C2410C}.b-maintenance{background:#FEE2E2;color:#B91C1C}.b-retired{background:#F1F5F9;color:#475569}
+/* admin */
+.admin{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.side{background:var(--navy);color:#cbd5e1;padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.side .logo{color:#fff;padding:0 8px 20px}
+.side h4{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin:16px 8px 6px}
+.side a{display:block;padding:8px 12px;border-radius:8px;color:#cbd5e1;font-size:14px}
+.side a:hover{background:rgba(255,255,255,.06)}.side a.on{background:var(--blue);color:#fff}
+.main{padding:28px;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}.ph h1{margin:0}
+.kpi .n{font-size:28px;font-weight:700;color:var(--navy)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:20px 0 16px}.tabs button{background:none;border:0;padding:10px 14px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}.tabs .on{color:var(--blue);border-color:var(--blue);font-weight:600}
+.check{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.timeline{border-left:2px solid var(--border);margin-left:8px;padding-left:20px}.timeline div{position:relative;padding-bottom:16px}.timeline div::before{content:"";position:absolute;left:-27px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--blue)}
+.picked{outline:2px solid var(--blue);background:var(--light)}
+@media(max-width:860px){.admin{grid-template-columns:1fr}.side{position:static;height:auto}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ---------- Mock data (thay bằng API khi có backend) ----------
+const DAY = 864e5;
+const fmt = n => n.toLocaleString('vi-VN') + ' VNĐ';
+const today = () => new Date(new Date().toDateString());
+const iso = d => new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const vn = s => s ? s.split('-').reverse().join('/') : '—';
+const CATS = [['Camera','📷','Máy ảnh mirrorless & cinema'],['Lens','🔭','Ống kính cho mọi góc máy'],['Drone','🚁','Góc quay từ trên cao'],['Audio','🎙️','Micro & thu âm chuyên nghiệp'],['Lighting','💡','Đèn LED, softbox'],['Accessories','🎒','Gimbal, tripod, pin, thẻ nhớ']];
+const ICON = Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+const MODELS = [
+  {id:'a7iv',name:'Sony A7 IV',brand:'Sony',cat:'Camera',price:450000,deposit:8000000,units:4,hl:['33MP Full-frame','Quay 4K 60p','Chống rung 5 trục'],specs:{'Cảm biến':'Full-frame 33MP','Video':'4K 60p 10-bit','Ngàm':'Sony E','Pin':'NP-FZ100'},acc:['2 pin','Sạc','Thẻ nhớ 128GB','Dây đeo']},
+  {id:'r6ii',name:'Canon EOS R6 Mark II',brand:'Canon',cat:'Camera',price:500000,deposit:9000000,units:2,hl:['24MP Full-frame','40fps','Lấy nét Dual Pixel II'],specs:{'Cảm biến':'Full-frame 24MP','Video':'4K 60p','Ngàm':'Canon RF'},acc:['2 pin','Sạc','Dây đeo']},
+  {id:'gm2470',name:'Sony FE 24-70mm f/2.8 GM II',brand:'Sony',cat:'Lens',price:300000,deposit:6000000,units:3,hl:['Zoom đa dụng','f/2.8','Nhẹ 695g'],specs:{'Tiêu cự':'24-70mm','Khẩu':'f/2.8','Ngàm':'Sony E'},acc:['Hood','Nắp trước/sau']},
+  {id:'mavic3',name:'DJI Mavic 3 Pro',brand:'DJI',cat:'Drone',price:900000,deposit:15000000,units:2,hl:['3 camera','Bay 43 phút','Hasselblad'],specs:{'Camera':'4/3 CMOS Hasselblad','Thời gian bay':'43 phút'},acc:['3 pin','Remote RC','Túi đựng']},
+  {id:'rodego',name:'Rode Wireless GO II',brand:'Rode',cat:'Audio',price:150000,deposit:2000000,units:5,hl:['2 kênh','Phạm vi 200m','Ghi âm nội bộ'],specs:{'Kênh':'2 TX + 1 RX','Pin':'7 giờ'},acc:['Cáp','Mút chắn gió','Túi sạc']},
+  {id:'aputure',name:'Aputure 300d II',brand:'Aputure',cat:'Lighting',price:350000,deposit:5000000,units:3,hl:['Daylight 5500K','Bowens mount','Điều khiển app'],specs:{'Công suất':'350W','Nhiệt độ màu':'5500K'},acc:['Reflector','Chân đèn','Softbox']},
+  {id:'rs3',name:'DJI RS 3 Pro',brand:'DJI',cat:'Accessories',price:250000,deposit:4000000,units:3,hl:['Tải 4.5kg','Khóa trục tự động','Màn OLED'],specs:{'Tải trọng':'4.5kg','Pin':'12 giờ'},acc:['Tay cầm','Đế tripod','Cáp']},
+  {id:'r5c',name:'Canon RF 70-200mm f/2.8',brand:'Canon',cat:'Lens',price:350000,deposit:7000000,units:2,hl:['Tele','Chống rung','Nhỏ gọn'],specs:{'Tiêu cự':'70-200mm','Khẩu':'f/2.8'},acc:['Hood','Túi']},
+];
+const byId = id => MODELS.find(m=>m.id===id);
+// Lịch giữ chỗ (holds) và khoảng thời gian không khai thác, tính theo offset ngày từ hôm nay
+const HOLDS = {a7iv:[{s:3,e:8,q:2},{s:5,e:6,q:1}],mavic3:[{s:2,e:12,q:2}],r6ii:[{s:1,e:4,q:1}]};
+
+// FR-002: số lượng khả dụng = tổng unit - lượng giữ chỗ lớn nhất trên bất kỳ ngày nào trong khoảng
+function available(id, from, to){
+  const m = byId(id), t0 = today().getTime(); let worst = 0;
+  for(let d=from.getTime(); d<to.getTime(); d+=DAY){
+    const off = Math.round((d-t0)/DAY);
+    const used = (HOLDS[id]||[]).filter(h=>off>=h.s && off<h.e).reduce((a,h)=>a+h.q,0);
+    worst = Math.max(worst, used);
+  }
+  return Math.max(0, m.units - worst);
+}
+
+// Chính sách thuê (tham khảo Camera House REF-01, Piccolo Media REF-02)
+const POLICY = [
+  ['💰','Tiền cọc','Thu khi nhận thiết bị, tách riêng với phí thuê. Hoàn 100% nếu thiết bị nguyên vẹn và trả đúng hạn.'],
+  ['⏰','Trả trễ','Miễn phí 60 phút đầu. Từ 61 phút đến 4 giờ: 50% giá 1 ngày. Từ 4 giờ trở lên: tính thêm 1 ngày.'],
+  ['🛠️','Hư hỏng / mất','Hư hỏng sửa được: khấu trừ chi phí sửa thực tế. Hư hỏng không sửa được hoặc mất: bồi thường theo giá trị thiết bị.'],
+  ['🔎','Hoàn cọc','Kiểm tra và đối soát sau khi trả. Phí phát sinh vượt tiền cọc sẽ được yêu cầu thanh toán bổ sung.'],
+];
+// FR-007 calculateLateFee: mỗi ngày trễ trọn = 100% giá ngày; phần lẻ: ≤60' miễn, ≤4h 50%, >4h 100%
+function lateFee(price, minutes){
+  if(minutes<=0) return 0;
+  const days = Math.floor(minutes/1440), rest = minutes%1440;
+  return days*price + (rest<=60 ? 0 : rest<=240 ? price/2 : price);
+}
+const STATUS = {AVAILABLE:['available','Available'],RESERVED:['reserved','Reserved'],ASSIGNED:['assigned','Assigned'],RENTED:['rented','Rented'],RETURNED_INSPECTION:['returned','Returned/Inspection'],MAINTENANCE:['maintenance','Maintenance'],RETIRED:['retired','Retired']};
+const badge = s => `<span class="badge b-${STATUS[s][0]}">${STATUS[s][1]}</span>`;
+const ASSETS = [
+  ['SN-A7IV-001','a7iv','HCM 01','ASSIGNED',12],['SN-A7IV-002','a7iv','HCM 01','AVAILABLE',8],['SN-A7IV-003','a7iv','HCM 02','MAINTENANCE',20],
+  ['SN-A7IV-004','a7iv','HCM 01','AVAILABLE',3],['SN-A7IV-005','a7iv','HCM 01','AVAILABLE',15],['SN-R6II-001','r6ii','HCM 01','RENTED',9],
+  ['SN-R6II-002','r6ii','HN 01','RESERVED',4],['SN-GM2470-001','gm2470','HCM 01','RETURNED_INSPECTION',11],['SN-MAV3-001','mavic3','HCM 02','RENTED',6],
+  ['SN-MAV3-002','mavic3','HCM 01','AVAILABLE',2],['SN-RODE-001','rodego','HCM 01','AVAILABLE',30],['SN-APT-001','aputure','HN 01','RETIRED',58],['SN-RS3-001','rs3','HCM 02','MAINTENANCE',17],
+].map(([sn,model,branch,status,rents])=>({sn,model,branch,status,rents}));
+const MAINT = [
+  {sn:'SN-A7IV-003',reason:'Cảm biến bám bụi',start:'2026-11-20',staff:'Trần Minh',ticket:'Đang sửa'},
+  {sn:'SN-RS3-001',reason:'Motor trục pan kêu',start:'2026-11-25',staff:'Lê Hoa',ticket:'Chờ linh kiện'},
+];
+// Settlement theo state machine FR-007: Draft → Confirmed → RefundPending / AwaitingPayment / Completed, lỗi giao dịch → TransactionReview
+const SETTLE = [
+  {id:'RM-00118',cus:'Nguyễn Văn An',model:'a7iv',dep:8000000,late:0,dmg:0,st:'Draft'},
+  {id:'RM-00119',cus:'Phạm Thu Hà',model:'mavic3',dep:15000000,late:150,dmg:1200000,note:'Cánh quạt nứt',st:'Draft'},
+  {id:'RM-00120',cus:'Đỗ Quang Huy',model:'gm2470',dep:6000000,late:30,dmg:0,st:'RefundPending'},
+  {id:'RM-00121',cus:'Lý Mai',model:'rs3',dep:4000000,late:1500,dmg:5000000,note:'Motor trục pan hỏng',st:'AwaitingPayment'},
+  {id:'RM-00122',cus:'Trịnh Long',model:'rodego',dep:2000000,late:0,dmg:0,st:'TransactionReview'},
+  {id:'RM-00110',cus:'Võ Thành',model:'rodego',dep:2000000,late:0,dmg:0,st:'Completed'},
+];
+const SST = {Draft:['reserved','Chờ đối soát'],RefundPending:['assigned','Đang hoàn tiền'],AwaitingPayment:['returned','Chờ thu bổ sung'],TransactionReview:['maintenance','Cần xác minh giao dịch'],Completed:['available','Hoàn tất']};
+const sbadge = s => `<span class="badge b-${SST[s][0]}">${SST[s][1]}</span>`;
+const settleCalc = x => { const late = lateFee(byId(x.model).price, x.late), charge = late + x.dmg; return {late, charge, net: x.dep - charge}; };
+const hm = m => m>=1440 ? `${Math.floor(m/1440)} ngày ${Math.round(m%1440/60)} giờ` : m>=60 ? `${Math.floor(m/60)} giờ ${m%60} phút` : `${m} phút`;
+const RES = {id:'RM-00125',cus:'Nguyễn Văn An',model:'a7iv',qty:2,branch:'HCM 01',from:'2026-12-10',to:'2026-12-15',assigned:['SN-A7IV-001']};
+
+// ---------- State (giỏ thuê) ----------
+const S = JSON.parse(sessionStorage.getItem('rm')||'null') || {};
+const save = () => sessionStorage.setItem('rm', JSON.stringify(S));
+function costs(){
+  const m = byId(S.item.id), days = Math.round((new Date(S.item.to)-new Date(S.item.from))/DAY);
+  const rent = m.price*days*S.item.qty, dep = m.deposit*S.item.qty, ship = S.info?.method==='ship' ? 50000 : 0;
+  return {m,days,rent,dep,ship,total:rent+dep+ship};
+}
+const summary = c => `<div class="row"><span>Phí thuê (${c.days} ngày × ${S.item.qty})</span><b>${fmt(c.rent)}</b></div>
+  <div class="row"><span>Tiền cọc</span><b>${fmt(c.dep)}</b></div><div class="row"><span>Phí giao hàng</span><b>${fmt(c.ship)}</b></div>
+  <div class="row total"><span>Tổng thanh toán</span><span>${fmt(c.total)}</span></div>`;
+
+// ---------- Customer layout ----------
+const shell = body => `<header class="top"><div class="wrap"><a class="logo" href="#/">Rent<span>Mate</span></a>
+  <nav><a href="#/products">Thiết bị</a><a href="#/#how">Cách thức thuê</a><a href="#/admin">Staff Dashboard</a></nav>
+  <a class="btn sm ghost" href="#/">👤 Tài khoản</a></div></header>${body}
+  <footer><div class="wrap">© 2026 RentMate — Thuê thiết bị công nghệ linh hoạt.</div></footer>`;
+const pcard = m => `<a class="card pcard" href="#/product/${m.id}"><div class="thumb">${ICON[m.cat]}</div>
+  <b style="color:var(--text)">${m.name}</b><span class="price">${fmt(m.price)}/ngày</span>
+  <small class="muted">${m.hl.join(' · ')}</small><span class="btn sm ghost">Xem chi tiết</span></a>`;
+const catOpts = sel => `<option value="">Tất cả danh mục</option>`+CATS.map(c=>`<option ${c[0]===sel?'selected':''}>${c[0]}</option>`).join('');
+
+const pages = {};
+pages.home = () => shell(`
+<div class="hero"><div class="wrap"><h1>Rent the Gear.<br>Capture the Moment.</h1>
+  <p style="max-width:560px;font-size:18px;opacity:.9">Thuê thiết bị công nghệ chất lượng, linh hoạt theo nhu cầu và thời gian sử dụng.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px"><a class="btn" href="#/products">Khám phá thiết bị</a><a class="btn ghost" href="#/#how">Cách thức thuê</a></div></div></div>
+<div class="wrap"><form class="card qs" onsubmit="event.preventDefault();location.hash='#/products?q='+encodeURIComponent(this.q.value)+'&cat='+this.cat.value">
+  <label class="f" style="margin:0">Từ khóa<input name="q" placeholder="Tên thiết bị hoặc thương hiệu"></label>
+  <label class="f" style="margin:0">Danh mục<select name="cat">${catOpts()}</select></label>
+  <label class="f" style="margin:0">Ngày nhận<input type="date"></label><label class="f" style="margin:0">Ngày trả<input type="date"></label>
+  <button class="btn">Tìm thiết bị</button></form></div>
+<section><div class="wrap"><h2>Danh mục thiết bị</h2><div class="grid g3">
+  ${CATS.map(c=>`<a class="card cat" href="#/products?cat=${c[0]}"><div class="thumb">${c[1]}</div><h3 style="margin-top:12px">${c[0]}</h3><p class="muted" style="margin:0">${c[2]}</p></a>`).join('')}
+</div></div></section>
+<section style="background:#fff"><div class="wrap"><h2>Thiết bị nổi bật</h2><div class="grid g4">${MODELS.slice(0,4).map(pcard).join('')}</div></div></section>
+<section id="how"><div class="wrap"><h2>Cách thức thuê</h2><div class="grid g5">
+  ${['Tìm thiết bị','Chọn thời gian thuê','Xác nhận thông tin và thanh toán','Nhận thiết bị','Trả thiết bị và nhận lại tiền cọc sau khi hoàn tất kiểm tra'].map((t,i)=>`<div class="card step"><b>${i+1}</b><p style="margin:0">${t}</p></div>`).join('')}
+</div></div></section>
+<section style="background:#fff" id="policy"><div class="wrap"><h2>Chính sách thuê</h2><div class="grid g4">
+  ${POLICY.map(p=>`<div class="card"><div style="font-size:32px">${p[0]}</div><h3>${p[1]}</h3><p class="muted" style="margin:0">${p[2]}</p></div>`).join('')}
+</div></div></section>`);
+
+pages.products = q => {
+  const cats = (q.get('cat')||'').split(',').filter(Boolean), kw = (q.get('q')||'').toLowerCase();
+  const min = q.get('min') ? +q.get('min') : 0, max = q.get('max') ? +q.get('max') : Infinity;
+  // UC-001 Exception Flow: giá âm, không phải số, hoặc min > max
+  const err = [min,max].some(v=>isNaN(v)||v<0) ? 'Khoảng giá không hợp lệ: giá phải là số không âm.' : min>max ? 'Khoảng giá không hợp lệ: giá thấp nhất lớn hơn giá cao nhất.' : '';
+  const list = err ? [] : MODELS.filter(m=>(!cats.length||cats.includes(m.cat)) && (m.name+m.brand).toLowerCase().includes(kw) && m.price>=min && m.price<=max);
+  const chips = [...cats, kw&&`“${kw}”`, q.get('min')&&`Từ ${fmt(min)}`, q.get('max')&&`Đến ${fmt(max)}`].filter(Boolean);
+  return shell(`<div class="wrap"><div class="crumb"><a href="#/">Trang chủ</a> / Thiết bị</div><h1>Khám phá thiết bị</h1>
+  <form id="flt" onsubmit="event.preventDefault();applyFilter()">
+   <div style="display:flex;gap:8px;margin-bottom:24px"><input name="q" value="${kw}" placeholder="Bạn đang tìm kiếm camera, lens, drone...?"><button class="btn">Tìm kiếm</button></div>
+   <div class="listing"><aside class="card"><h3>Danh mục thiết bị</h3>
+    ${CATS.map(c=>`<label style="display:flex;gap:8px;padding:4px 0"><input type="checkbox" name="cat" value="${c[0]}" ${cats.includes(c[0])?'checked':''}>${c[0]}</label>`).join('')}
+    <h3 style="margin-top:20px">Khoảng giá thuê (VNĐ/ngày)</h3>
+    <div style="display:flex;gap:8px"><input name="min" type="number" step="50000" placeholder="Thấp nhất" value="${min||''}"><input name="max" type="number" step="50000" placeholder="Cao nhất" value="${max===Infinity?'':max}"></div>
+    <input type="range" min="100000" max="1000000" step="50000" value="${max===Infinity?1000000:max}" oninput="this.form.max.value=this.value" style="margin-top:12px">
+    <small class="muted">100.000 – 1.000.000 VNĐ/ngày</small>
+    <div style="display:grid;gap:8px;margin-top:16px"><button class="btn">Áp dụng bộ lọc</button><a class="btn ghost" href="#/products">Xóa tất cả bộ lọc</a></div></aside>
+   <div>${chips.length?`<p>Bộ lọc đang áp dụng: ${chips.map(c=>`<span class="badge b-assigned">${c}</span>`).join(' ')} <a href="#/products">Xóa tất cả</a></p>`:''}
+    ${err ? `<div class="alert err">${err} Vui lòng điều chỉnh rồi tìm lại.</div>`
+      : list.length ? `<p class="muted">${list.length} thiết bị</p><div class="grid g3">${list.map(pcard).join('')}</div>`
+      : `<div class="card" style="text-align:center"><div style="font-size:48px">🔍</div><h3>Không tìm thấy thiết bị phù hợp</h3><p class="muted">Thử đổi từ khóa, bỏ bớt danh mục hoặc mở rộng khoảng giá.</p><a class="btn ghost" href="#/products">Xóa tất cả bộ lọc</a></div>`}
+   </div></div></form></div>`);
+};
+function applyFilter(){
+  const f = document.getElementById('flt'), p = new URLSearchParams();
+  if(f.q.value) p.set('q',f.q.value);
+  const c = [...f.querySelectorAll('[name=cat]:checked')].map(x=>x.value).join(','); if(c) p.set('cat',c);
+  if(f.min.value) p.set('min',f.min.value); if(f.max.value) p.set('max',f.max.value);
+  location.hash = '#/products?'+p;
+}
+
+pages.product = (q,id) => {
+  const m = byId(id); if(!m) return shell('<div class="wrap"><h1>Không tìm thấy</h1></div>');
+  const t = iso(new Date(Date.now()+DAY)), t2 = iso(new Date(Date.now()+4*DAY));
+  return shell(`<div class="wrap"><div class="crumb"><a href="#/">Trang chủ</a> / <a href="#/products">Thiết bị</a> / ${m.name}</div>
+  <div class="split"><div>
+    <div class="card"><div class="thumb gallery-main" id="gm">${ICON[m.cat]}</div>
+      <div class="thumbs">${['Mặt trước','Mặt sau','Góc nghiêng','Phụ kiện'].map((v,i)=>`<div class="thumb ${i?'':'on'}" title="${v}" onclick="document.querySelectorAll('.thumbs .thumb').forEach(x=>x.classList.remove('on'));this.classList.add('on')">${i===3?'🎒':ICON[m.cat]}</div>`).join('')}</div></div>
+    <div class="card" style="margin-top:20px"><h1>${m.name}</h1><p class="muted">Model: ${m.id.toUpperCase()} · Thương hiệu: ${m.brand} · ${m.cat}</p>
+      <p>Thiết bị ${m.name} được kiểm tra kỹ trước mỗi lượt thuê, phù hợp cho chụp ảnh, quay phim sự kiện và sản xuất nội dung.</p>
+      <h3>Đặc điểm nổi bật</h3><ul>${m.hl.map(x=>`<li>${x}</li>`).join('')}</ul>
+      <h3>Thông số kỹ thuật</h3><div class="tbl"><table>${Object.entries(m.specs).map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></div>
+      <h3 style="margin-top:20px">Trong hộp có gì</h3><ul>${[m.name,...m.acc].map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    <div class="card" style="margin-top:20px"><h3>Thông tin thuê</h3><div class="row"><span>Giá thuê theo ngày</span><b>${fmt(m.price)}</b></div><div class="row"><span>Tiền cọc / thiết bị</span><b>${fmt(m.deposit)}</b></div>
+      <h3 style="margin-top:16px">Bảng giá tham khảo</h3><div class="tbl"><table><tr><th>Thời gian thuê</th><th>Phí thuê</th><th>Tiền cọc</th><th>Tổng thanh toán</th></tr>
+       ${[1,3,7].map(d=>`<tr><td>${d} ngày</td><td>${fmt(m.price*d)}</td><td>${fmt(m.deposit)}</td><td><b>${fmt(m.price*d+m.deposit)}</b></td></tr>`).join('')}</table></div>
+      <h3 style="margin-top:16px">Chính sách thuê</h3>${POLICY.map(p=>`<p style="margin:6px 0;font-size:14px">${p[0]} <b>${p[1]}:</b> <span class="muted">${p[2]}</span></p>`).join('')}</div>
+  </div>
+  <form class="card sticky" id="bk" onsubmit="event.preventDefault();checkAvail('${m.id}')" oninput="estimate(${m.price},${m.deposit})">
+    <div class="price" style="font-size:24px">${fmt(m.price)}<small class="muted" style="font-weight:400">/ngày</small></div>
+    <label class="f req" style="margin-top:16px">Ngày nhận<input type="date" name="from" value="${t}" min="${iso(today())}"></label>
+    <label class="f req">Ngày trả<input type="date" name="to" value="${t2}" min="${iso(today())}"></label>
+    <label class="f req">Số lượng<input type="number" name="qty" min="1" value="1"></label>
+    <div id="est" class="note" style="margin-bottom:12px"></div>
+    <button class="btn" style="width:100%">Kiểm tra khả dụng</button><div id="res"></div></form>
+  </div></div>`);
+};
+function estimate(price, dep){
+  const f = document.getElementById('bk'), days = Math.round((new Date(f.to.value)-new Date(f.from.value))/DAY), qty = +f.qty.value;
+  document.getElementById('est').innerHTML = days>0 && qty>0
+    ? `<div class="row"><span>Phí thuê (${days} ngày × ${qty})</span><b>${fmt(price*days*qty)}</b></div><div class="row"><span>Tiền cọc</span><b>${fmt(dep*qty)}</b></div>`
+    : 'Chọn ngày nhận, ngày trả để xem tạm tính.';
+  document.getElementById('res').innerHTML = '';
+}
+function checkAvail(id){
+  const f = document.getElementById('bk'), r = document.getElementById('res');
+  const from = new Date(f.from.value), to = new Date(f.to.value), qty = +f.qty.value;
+  [f.from,f.to].forEach(x=>x.style.borderColor='');
+  if(!f.from.value || from < today()){ f.from.style.borderColor='#DC2626'; return r.innerHTML='<div class="alert err">Ngày nhận không hợp lệ (phải từ hôm nay trở đi).</div>'; }
+  if(!f.to.value || to <= from){ f.to.style.borderColor='#DC2626'; return r.innerHTML='<div class="alert err">Ngày trả phải sau ngày nhận.</div>'; }
+  if(qty<1) return r.innerHTML='<div class="alert err">Số lượng phải lớn hơn 0.</div>';
+  const n = available(id, from, to);
+  S.item = {id, from:f.from.value, to:f.to.value, qty:Math.min(qty,n)}; save();
+  const go = `<a class="btn" style="width:100%;margin-top:12px" href="#/checkout">Đặt thuê ${S.item.qty} thiết bị</a>`;
+  r.innerHTML = n===0 ? '<div class="alert err"><b>Không khả dụng.</b> Toàn bộ thiết bị đã được giữ chỗ hoặc không thể khai thác trong khoảng thời gian đã chọn. Vui lòng chọn ngày khác.</div>'
+    : n>=qty ? `<div class="alert ok"><b>Đủ số lượng.</b> Bạn có thể thuê ${qty} thiết bị trong khoảng thời gian đã chọn.</div>${go}`
+    : `<div class="alert warn"><b>Không đủ số lượng.</b> Chỉ còn ${n} thiết bị có thể thuê trong suốt khoảng thời gian này.</div>${go}`;
+}
+
+const stepper = i => `<div class="stepper">${['1. Thông tin thuê','2. Xác nhận','3. Xử lý đơn','4. Thanh toán'].map((t,k)=>`<div class="${k===i?'on':k<i?'done':''}">${t}</div>`).join('')}</div>`;
+const needItem = () => S.item ? null : shell('<div class="wrap" style="padding:48px 16px"><h1>Chưa chọn thiết bị</h1><a class="btn" href="#/products">Khám phá thiết bị</a></div>');
+
+pages.checkout = () => needItem() || (() => {
+  const i = S.info || {method:'store'}, c = costs();
+  return shell(`<div class="wrap">${stepper(0)}<h1>Thông tin thuê thiết bị</h1><div class="split">
+  <form class="card" id="ck" onsubmit="event.preventDefault();saveInfo()">
+    <div style="display:flex;gap:16px;align-items:center"><div class="thumb" style="width:96px;font-size:36px">${ICON[c.m.cat]}</div>
+      <div><b>${c.m.name}</b><br><span class="muted">Số lượng: ${S.item.qty} · ${vn(S.item.from)} → ${vn(S.item.to)}</span></div></div>
+    <h3 style="margin-top:24px">Phương thức nhận thiết bị</h3>
+    <label style="display:flex;gap:8px;padding:4px 0"><input type="radio" name="method" value="store" ${i.method!=='ship'?'checked':''} onchange="toggleShip()">Nhận tại chi nhánh (HCM 01)</label>
+    <label style="display:flex;gap:8px;padding:4px 0"><input type="radio" name="method" value="ship" ${i.method==='ship'?'checked':''} onchange="toggleShip()">Giao thiết bị đến địa chỉ (+${fmt(50000)})</label>
+    <label class="f req" id="addr" style="margin-top:8px;display:${i.method==='ship'?'block':'none'}">Địa chỉ nhận<input name="addr" value="${i.addr||''}"></label>
+    <h3 style="margin-top:16px">Thông tin khách hàng</h3>
+    <label class="f req">Họ và tên<input name="name" required value="${i.name||''}"></label>
+    <div class="grid g2" style="gap:12px"><label class="f req">Số điện thoại<input name="phone" required pattern="0[0-9]{9}" title="10 số, bắt đầu bằng 0" value="${i.phone||''}"></label>
+    <label class="f req">Email<input name="email" type="email" required value="${i.email||''}"></label></div>
+    <button class="btn">Tiếp tục</button></form>
+  <aside class="card sticky"><h3>Rental Summary</h3><div id="sum">${summary(c)}</div>
+    <p class="note" style="margin-top:16px">Tiền cọc là khoản bảo đảm cho thiết bị trong thời gian thuê. Phần tiền cọc còn lại sẽ được xử lý sau khi thiết bị được trả và hoàn tất kiểm tra.</p></aside>
+  </div></div>`);
+})();
+function toggleShip(){
+  const f = document.getElementById('ck'), ship = f.method.value==='ship';
+  document.getElementById('addr').style.display = ship?'block':'none'; f.addr.required = ship;
+  S.info = {...S.info, method:f.method.value}; document.getElementById('sum').innerHTML = summary(costs());
+}
+function saveInfo(){
+  const f = document.getElementById('ck');
+  if(f.method.value==='ship' && !f.addr.value.trim()){ f.addr.required=true; return f.reportValidity(); }
+  S.info = {method:f.method.value, addr:f.addr.value, name:f.name.value, phone:f.phone.value, email:f.email.value}; save();
+  location.hash = '#/review';
+}
+
+pages.review = () => needItem() || (() => {
+  const c = costs(), i = S.info;
+  const box = (t,b) => `<div class="card"><h3>${t}</h3>${b}</div>`;
+  return shell(`<div class="wrap">${stepper(1)}<h1>Xác nhận thông tin đơn thuê</h1><div class="grid g2">
+   ${box('Thiết bị và số lượng',`${c.m.name} × ${S.item.qty}`)}${box('Thời gian thuê',`${vn(S.item.from)} → ${vn(S.item.to)} (${c.days} ngày)`)}
+   ${box('Thông tin liên hệ',`${i.name}<br>${i.phone}<br>${i.email}`)}${box('Phương thức nhận',i.method==='ship'?`Giao hàng<br><span class="muted">${i.addr}</span>`:'Nhận tại chi nhánh HCM 01')}
+  </div><div class="card" style="margin-top:20px;max-width:520px"><h3>Bảng chi phí</h3>${summary(c)}</div>
+  <label style="display:flex;gap:8px;margin:20px 0"><input type="checkbox" id="agree" onchange="go.disabled=!this.checked">Tôi đã đọc và đồng ý với <a href="#/review">điều khoản thuê</a>.</label>
+  <div style="display:flex;gap:12px"><a class="btn ghost" href="#/checkout">Quay lại</a><button class="btn" id="go" disabled onclick="location.hash='#/processing'">Xác nhận và tiến hành thanh toán</button></div></div>`);
+})();
+
+pages.processing = () => needItem() || (setTimeout(runProcessing), shell(`<div class="wrap">${stepper(2)}
+  <div class="card" style="max-width:520px;margin:40px auto;text-align:center"><div class="spinner"></div><h2>Đang xử lý yêu cầu của bạn...</h2>
+  <div id="steps" style="text-align:left;display:inline-block"></div></div></div>`));
+async function runProcessing(){
+  const el = document.getElementById('steps'), wait = ms => new Promise(r=>setTimeout(r,ms));
+  S.order = 'RM-' + String(Math.floor(Math.random()*9e4+1e4)); save();
+  const steps = [`Tạo Rental Order ${S.order} — PENDING_PAYMENT`,'Kiểm tra lại Availability theo Asset Pool','Tạo Temporary Hold (giữ chỗ 15 phút)','Khởi tạo phiên thanh toán (FR-004)'];
+  for(const s of steps){ el.innerHTML += `<p>✅ ${s}</p>`; await wait(600); if(!el.isConnected) return; }
+  if(available(S.item.id,new Date(S.item.from),new Date(S.item.to)) < S.item.qty){
+    el.innerHTML += '<div class="alert err">Thiết bị vừa hết chỗ trong khoảng thời gian này. <a href="#/product/'+S.item.id+'">Chọn lại</a></div>'; return;
+  }
+  location.hash = '#/payment';
+}
+
+pages.payment = () => needItem() || (() => { const c = costs(); return shell(`<div class="wrap">${stepper(3)}<div class="split">
+  <div class="card"><h1>Thanh toán</h1><h3>Chọn phương thức</h3>
+    ${['💳 Thẻ ATM / Visa / Mastercard','📱 Ví điện tử (MoMo, ZaloPay)','🏦 Chuyển khoản QR'].map((t,k)=>`<label class="card" style="display:flex;gap:10px;margin-bottom:10px;padding:14px;cursor:pointer"><input type="radio" name="pm" ${k?'':'checked'}>${t}</label>`).join('')}
+    <p class="muted" style="font-size:14px">🔒 Bạn sẽ được chuyển sang cổng thanh toán an toàn. Đơn được giữ chỗ trong 15 phút.</p>
+    <div id="pr"></div><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" onclick="pay(true)">Thanh toán ${fmt(c.total)}</button><button class="btn ghost" onclick="pay(false)">Mô phỏng thất bại</button></div></div>
+  <aside class="card"><h3>Payment Summary</h3><div class="row"><span>Mã đơn thuê</span><b>${S.order}</b></div><div class="row"><span>Thiết bị</span><b>${c.m.name} × ${S.item.qty}</b></div>
+    <div class="row"><span>Thời gian thuê</span><b>${vn(S.item.from)} → ${vn(S.item.to)}</b></div>${summary(c)}</aside></div></div>`); })();
+function pay(ok){
+  const el = document.getElementById('pr'); el.innerHTML = '<div class="alert warn">Đang chờ kết quả giao dịch...</div>';
+  setTimeout(()=>{ if(ok){ S.paidAt = new Date().toLocaleString('vi-VN'); save(); location.hash='#/confirm'; }
+    else el.innerHTML = '<div class="alert err">Giao dịch thất bại. Bạn chưa bị trừ tiền — vui lòng thử lại hoặc đổi phương thức.</div>'; }, 900);
+}
+
+pages.confirm = () => needItem() || (() => { const c = costs(), i = S.info; return shell(`<div class="wrap" style="max-width:760px">
+  <div class="card" style="text-align:center;margin-top:32px"><div style="font-size:64px">✅</div><h1>Bạn đã đặt thuê thành công!</h1>
+   <p>Mã đơn thuê: <b>${S.order}</b> · <span class="badge b-available">CONFIRMED</span></p><p class="muted">Xác nhận lúc ${S.paidAt||''}</p></div>
+  <div class="grid g2" style="margin-top:20px"><div class="card"><h3>Thông tin Reservation</h3>
+   <div class="row"><span>Thiết bị</span><b>${c.m.name} × ${S.item.qty}</b></div><div class="row"><span>Ngày nhận</span><b>${vn(S.item.from)}</b></div>
+   <div class="row"><span>Ngày trả</span><b>${vn(S.item.to)}</b></div><div class="row"><span>Phương thức</span><b>${i.method==='ship'?'Giao hàng':'Tại chi nhánh'}</b></div>
+   ${i.method==='ship'?`<div class="row"><span>Địa chỉ</span><b>${i.addr}</b></div>`:''}</div>
+  <div class="card"><h3>Thông tin tài chính</h3>${summary(c).replace('Tổng thanh toán','Đã thanh toán')}</div></div>
+  <div style="text-align:center;margin-top:24px"><a class="btn" href="#/">Về trang chủ</a></div></div>`); })();
+
+// ---------- Staff & Admin Dashboard ----------
+const NAV = [['Tổng quan',[['admin','Operations Dashboard']]],['Đơn thuê',[['admin/orders','Danh sách đơn']]],['Thiết bị',[['admin/assets','Asset Inventory'],['admin/assign','Assignment']]],
+  ['Giao nhận',[['admin/pre','Pre-Inspection'],['admin/handover','Handover'],['admin/return','Return']]],['Kiểm tra',[['admin/post','Post-Inspection']]],
+  ['Tài chính',[['admin/settlement','Settlement & Refund']]],['Bảo trì',[['admin/maintenance','Maintenance & Retired']]]];
+const dash = (cur, body) => `<div class="admin"><aside class="side"><a class="logo" href="#/admin">Rent<span style="color:#60a5fa">Mate</span></a>
+  ${NAV.map(([g,items])=>`<h4>${g}</h4>`+items.map(([h,t])=>`<a href="#/${h}" class="${cur===h?'on':''}">${t}</a>`).join('')).join('')}
+  <h4>&nbsp;</h4><a href="#/">← Customer Website</a></aside><main class="main">${body}</main></div>`;
+const assetRow = a => `<tr><td><b>${a.sn}</b></td><td>${byId(a.model).name}</td><td>${a.branch}</td><td>${badge(a.status)}</td><td><a class="btn sm ghost" href="#/admin/asset/${a.sn}">Xem chi tiết</a></td></tr>`;
+const assetTable = list => `<div class="tbl"><table><tr><th>Serial</th><th>Thiết bị</th><th>Chi nhánh</th><th>Trạng thái</th><th></th></tr>${list.map(assetRow).join('')}</table></div>`;
+
+pages.admin = () => {
+  const cnt = s => ASSETS.filter(a=>a.status===s).length;
+  return dash('admin', `<div class="ph"><h1>Operations Dashboard</h1><select style="width:auto"><option>Tất cả chi nhánh</option><option>HCM 01</option><option>HCM 02</option><option>HN 01</option></select></div>
+  <div class="grid g4">${[['Đơn chờ gán thiết bị',3],['Bàn giao hôm nay',5],['Trả hôm nay',4],['Thiết bị đang bảo trì',cnt('MAINTENANCE')]].map(([t,n])=>`<div class="card kpi"><span class="muted">${t}</span><div class="n">${n}</div></div>`).join('')}</div>
+  <div class="card" style="margin-top:20px"><h3>Phân bố trạng thái Asset</h3><div style="display:flex;gap:16px;flex-wrap:wrap">${Object.keys(STATUS).map(s=>`<span>${badge(s)} <b>${cnt(s)}</b></span>`).join('')}</div></div>
+  <div class="grid g2" style="margin-top:20px">
+   <div class="card"><h3>Sắp bàn giao</h3>${[['RM-00125','Nguyễn Văn An','Sony A7 IV × 2','10/12','admin/assign'],['RM-00126','Trần Bảo','DJI Mavic 3 Pro × 1','10/12','admin/pre']].map(o=>`<div class="row" style="border-bottom:1px solid var(--border)"><span><b>${o[0]}</b> · ${o[1]}<br><small class="muted">${o[2]} · nhận ${o[3]}</small></span><a class="btn sm" href="#/${o[4]}">Xử lý</a></div>`).join('')}</div>
+   <div class="card" style="grid-column:1/-1;border-color:#FCA5A5"><h3>⚠️ Đơn trả trễ</h3><div class="tbl"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Thiết bị</th><th>Hạn trả</th><th>Trễ</th><th>Phí trả trễ tạm tính</th><th></th></tr>
+    ${[['RM-00105','Bùi Tâm','mavic3',150],['RM-00108','Ngô Duy','r6ii',1500]].map(([id,c,mid,m])=>`<tr><td><b>${id}</b></td><td>${c}</td><td>${byId(mid).name}</td><td>Hôm nay 09:00</td><td style="color:#B91C1C">${hm(m)}</td><td>${fmt(lateFee(byId(mid).price,m))}</td><td><a class="btn sm ghost" href="#/admin/return">Tiếp nhận</a></td></tr>`).join('')}</table></div>
+    <small class="muted">Miễn phí 60 phút đầu · 61 phút–4 giờ: 50% giá ngày · từ 4 giờ: 100% giá ngày</small></div>
+   <div class="card"><h3>Sắp nhận trả</h3>${[['RM-00110','Lê Hương','Canon R6 II × 1','11/12'],['RM-00112','Phan Khoa','DJI Mavic 3 Pro × 1','12/12']].map(o=>`<div class="row" style="border-bottom:1px solid var(--border)"><span><b>${o[0]}</b> · ${o[1]}<br><small class="muted">${o[2]} · trả ${o[3]}</small></span><a class="btn sm ghost" href="#/admin/return">Tiếp nhận</a></div>`).join('')}</div></div>`);
+};
+pages['admin/orders'] = () => dash('admin/orders', `<div class="ph"><h1>Danh sách đơn thuê</h1></div><div class="tbl"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Thiết bị</th><th>Thời gian</th><th>Trạng thái</th><th></th></tr>
+  ${[['RM-00125','Nguyễn Văn An','Sony A7 IV × 2','10/12 → 15/12','CONFIRMED','admin/assign','Gán thiết bị'],['RM-00126','Trần Bảo','DJI Mavic 3 Pro × 1','10/12 → 12/12','ASSIGNED','admin/pre','Pre-check'],['RM-00110','Lê Hương','Canon R6 II × 1','05/12 → 11/12','RENTED','admin/return','Nhận trả'],['RM-00127','Hồ Linh','Rode GO II × 2','14/12 → 16/12','PENDING_PAYMENT','admin/orders','—']]
+   .map(o=>`<tr><td><b>${o[0]}</b></td><td>${o[1]}</td><td>${o[2]}</td><td>${o[3]}</td><td><span class="badge b-assigned">${o[4]}</span></td><td><a class="btn sm ghost" href="#/${o[5]}">${o[6]}</a></td></tr>`).join('')}</table></div>`);
+
+pages['admin/assets'] = q => {
+  const sn=(q.get('sn')||'').toLowerCase(), st=q.get('st')||'', br=q.get('br')||'', cat=q.get('cat')||'';
+  const list = ASSETS.filter(a=>a.sn.toLowerCase().includes(sn)||byId(a.model).name.toLowerCase().includes(sn)).filter(a=>(!st||a.status===st)&&(!br||a.branch===br)&&(!cat||byId(a.model).cat===cat));
+  const opt = (arr,v) => arr.map(x=>`<option ${x[0]===v?'selected':''} value="${x[0]}">${x[1]}</option>`).join('');
+  return dash('admin/assets', `<div class="ph"><h1>Quản lý thiết bị</h1><div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="btn sm" onclick="alert('Form thêm thiết bị (demo)')">+ Thêm thiết bị mới</button><button class="btn sm ghost" onclick="scanQR()">📷 Quét QR</button><button class="btn sm ghost" onclick="exportCSV()">⬇ Xuất danh sách</button></div></div>
+  <form class="card grid g5" style="gap:12px;align-items:end" onsubmit="event.preventDefault();location.hash='#/admin/assets?'+new URLSearchParams(new FormData(this))">
+   <label class="f" style="margin:0">Serial / Model<input name="sn" value="${sn}" placeholder="SN-A7IV..."></label>
+   <label class="f" style="margin:0">Danh mục<select name="cat">${catOpts(cat)}</select></label>
+   <label class="f" style="margin:0">Trạng thái<select name="st"><option value="">Tất cả</option>${opt(Object.entries(STATUS).map(([k,v])=>[k,v[1]]),st)}</select></label>
+   <label class="f" style="margin:0">Chi nhánh<select name="br"><option value="">Tất cả</option>${opt([['HCM 01','HCM 01'],['HCM 02','HCM 02'],['HN 01','HN 01']],br)}</select></label>
+   <button class="btn">Lọc</button></form>
+  <p class="muted">${list.length} Asset</p>${assetTable(list)}
+  <div class="card" style="margin-top:20px"><h3>Bảy trạng thái Asset</h3><div class="tbl"><table><tr><th>Trạng thái</th><th>Ý nghĩa</th></tr>
+   ${[['AVAILABLE','Sẵn sàng cho thuê'],['RESERVED','Đang giữ chỗ'],['ASSIGNED','Đã gán và qua pre-check'],['RENTED','Đang được khách thuê'],['RETURNED_INSPECTION','Đang kiểm tra sau trả'],['MAINTENANCE','Đang bảo trì'],['RETIRED','Đã thanh lý']].map(([s,t])=>`<tr><td>${badge(s)}</td><td>${t}</td></tr>`).join('')}</table></div></div>`);
+};
+function scanQR(){ const s = prompt('Nhập/quét Serial:'); if(s) location.hash = '#/admin/asset/'+s.trim().toUpperCase(); }
+function exportCSV(){
+  const csv = 'Serial,Model,Chi nhánh,Trạng thái\n' + ASSETS.map(a=>[a.sn,byId(a.model).name,a.branch,a.status].join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})); a.download = 'assets.csv'; a.click();
+}
+
+pages['admin/asset'] = (q,sn) => {
+  const a = ASSETS.find(x=>x.sn===sn); if(!a) return dash('admin/assets','<h1>Không tìm thấy Asset '+sn+'</h1><a href="#/admin/assets">← Quay lại</a>');
+  const m = byId(a.model), maint = MAINT.filter(x=>x.sn===sn);
+  return dash('admin/assets', `<a href="#/admin/assets">← Quản lý thiết bị</a><div class="ph" style="margin-top:12px"><h1>${a.sn}</h1>${badge(a.status)}</div>
+  <div class="grid g3"><div class="card"><div class="thumb">${ICON[m.cat]}</div></div>
+   <div class="card" style="grid-column:span 2"><h3>${m.name}</h3><div class="row"><span>Danh mục</span><b>${m.cat}</b></div><div class="row"><span>Chi nhánh</span><b>${a.branch}</b></div>
+   <div class="row"><span>Tổng lượt thuê</span><b>${a.rents}</b></div><div class="row"><span>QR</span><b>▦ ${a.sn}</b></div><div class="row"><span>Phụ kiện chuẩn</span><b>${m.acc.join(', ')}</b></div></div></div>
+  <div class="tabs" id="tabs">${['Status Timeline','Rental History','Maintenance History'].map((t,i)=>`<button type="button" class="${i?'':'on'}" onclick="tab(${i})">${t}</button>`).join('')}</div>
+  <div class="tp card"><div class="timeline"><div><b>${STATUS[a.status][1]}</b><br><small class="muted">28/11/2026 · Hệ thống</small></div><div><b>Available</b><br><small class="muted">20/11/2026 · Post-Inspection đạt · Lê Hoa</small></div><div><b>Returned/Inspection</b><br><small class="muted">19/11/2026 · Trần Minh</small></div><div><b>Rented</b><br><small class="muted">14/11/2026 · Handover RM-00101</small></div></div></div>
+  <div class="tp" hidden><div class="tbl"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Thời gian thuê</th><th>Ngày giao</th><th>Trả thực tế</th><th>Kết quả kiểm tra</th><th>Nhân viên</th></tr>
+   <tr><td>RM-00101</td><td>Hoàng Nam</td><td>14/11 → 19/11</td><td>14/11</td><td>19/11</td><td>Đạt</td><td>Trần Minh</td></tr><tr><td>RM-00087</td><td>Vũ Thảo</td><td>02/11 → 05/11</td><td>02/11</td><td>06/11 (trễ 1 ngày)</td><td>Trầy nhẹ</td><td>Lê Hoa</td></tr></table></div></div>
+  <div class="tp" hidden><div class="tbl"><table><tr><th>Lý do</th><th>Bắt đầu</th><th>Chi phí</th><th>Nội dung sửa</th><th>Kết quả</th><th>Phụ trách</th></tr>
+   ${(maint.length?maint:[{reason:'Vệ sinh định kỳ',start:'2026-10-01',staff:'Lê Hoa',ticket:'Hoàn tất'}]).map(x=>`<tr><td>${x.reason}</td><td>${vn(x.start)}</td><td>${fmt(300000)}</td><td>Vệ sinh cảm biến, kiểm tra cổng</td><td>${x.ticket}</td><td>${x.staff}</td></tr>`).join('')}</table></div></div>`);
+};
+function tab(i){ document.querySelectorAll('#tabs button').forEach((b,k)=>b.classList.toggle('on',k===i)); document.querySelectorAll('.tp').forEach((p,k)=>p.hidden=k!==i); }
+
+const resInfo = () => `<div class="card"><div class="ph" style="margin:0 0 12px"><h3 style="margin:0">Reservation #${RES.id}</h3><span class="badge b-available">CONFIRMED</span></div>
+  <div class="grid g5" style="gap:12px">${[['Khách hàng',RES.cus],['Model',byId(RES.model).name],['Số lượng',RES.qty+' thiết bị'],['Chi nhánh',RES.branch],['Thời gian',vn(RES.from)+' → '+vn(RES.to)]].map(([k,v])=>`<div><small class="muted">${k}</small><br><b>${v}</b></div>`).join('')}</div>
+  <p class="muted" style="font-size:13px;margin:12px 0 0">🔒 Thông tin lấy từ Reservation đã xác nhận — không chỉnh sửa tại màn hình này.</p></div>`;
+pages['admin/assign'] = () => {
+  // lọc: cùng model, cùng chi nhánh, Available; sắp ưu tiên ít lượt thuê
+  const pool = ASSETS.filter(a=>a.model===RES.model && a.branch===RES.branch && a.status==='AVAILABLE').sort((a,b)=>a.rents-b.rents);
+  return dash('admin/assign', `<div class="ph"><h1>Gán thiết bị – Asset Assignment</h1></div>${resInfo()}
+  <div class="ph" style="margin-top:24px"><h3 style="margin:0">Asset khả dụng <small class="muted">(cùng Model · cùng chi nhánh · Available · không trùng lịch — ưu tiên ít lượt thuê)</small></h3><b id="cnt"></b></div>
+  <div class="grid g3">${pool.map(a=>`<div class="card" data-sn="${a.sn}"><div style="display:flex;justify-content:space-between"><b>${a.sn}</b>${badge(a.status)}</div>
+   <div style="display:flex;gap:12px;margin:12px 0"><div class="thumb" style="width:72px;font-size:28px">${ICON.Camera}</div><div style="font-size:28px;line-height:72px">▦</div></div>
+   <small class="muted">${a.branch} · ${a.rents} lượt thuê · gần nhất: 2 tuần trước</small><button class="btn sm" style="width:100%;margin-top:12px" onclick="pick('${a.sn}',this)">Chọn thiết bị</button></div>`).join('')}</div>
+  <div class="card" style="margin-top:20px"><h3>Đã gán</h3><div id="picked"></div><button class="btn" id="saveAs" style="margin-top:12px" onclick="alert('Đã lưu Assignment cho '+RES.id+'. Asset chuyển sang RESERVED, chờ Pre-Inspection.');location.hash='#/admin/pre'">Lưu Assignment</button></div>`);
+};
+const picked = [];
+function pick(sn, btn){
+  const i = picked.indexOf(sn);
+  if(i>=0) picked.splice(i,1); else if(picked.length < RES.qty) picked.push(sn); else return alert('Đã đủ '+RES.qty+' thiết bị cho đơn này.');
+  renderPicked();
+}
+function renderPicked(){
+  document.querySelectorAll('[data-sn]').forEach(c=>{ const on = picked.includes(c.dataset.sn); c.classList.toggle('picked',on); c.querySelector('button').textContent = on?'Bỏ chọn':'Chọn thiết bị'; });
+  document.getElementById('picked').innerHTML = picked.map(s=>`<span class="badge b-assigned">${s}</span> `).join('') || '<span class="muted">Chưa chọn</span>';
+  document.getElementById('cnt').textContent = picked.length+'/'+RES.qty;
+  document.getElementById('saveAs').disabled = picked.length !== RES.qty;
+}
+
+const CHECKS = [['Tình trạng ngoại quan',['Thân máy không bị nứt hoặc biến dạng','Màn hình không có dấu hiệu hư hỏng','Các nút bấm và cổng kết nối bình thường','Ống kính và các bộ phận không bị trầy xước bất thường']],['Hoạt động',['Pin hoạt động bình thường']],['Phụ kiện',['Đầy đủ phụ kiện theo danh sách']]];
+pages['admin/pre'] = () => dash('admin/pre', `<div class="ph"><h1>Chuẩn bị bàn giao – Pre-Inspection</h1></div>${resInfo()}
+  <div class="card" style="margin-top:20px"><h3>Xác định thiết bị</h3><form style="display:flex;gap:8px" onsubmit="event.preventDefault();verifySN(this.sn.value)"><input name="sn" placeholder="Quét QR hoặc nhập Serial (vd: SN-A7IV-001)"><button class="btn">Xác minh</button></form><div id="vr"></div></div>
+  <div id="ck" hidden><div class="card" style="margin-top:20px"><div class="ph" style="margin:0"><h3 style="margin:0">Pre-Inspection – <span id="cksn"></span></h3><span class="badge b-reserved">Đang kiểm tra</span></div>
+   ${CHECKS.map(([g,items],i)=>`<h4 style="margin:16px 0 4px">${i+1}. ${g}</h4>`+items.map(t=>`<label class="check"><input type="checkbox" class="ci">${t}</label>`).join('')).join('')}
+   <label class="f" style="margin-top:16px">Ảnh minh chứng<input type="file" accept="image/*" multiple></label><label class="f">Ghi chú<textarea rows="2"></textarea></label>
+   <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" onclick="preOk()">Đạt – Tiếp tục bàn giao</button><button class="btn danger" onclick="alert('Đã ghi nhận sự cố. Dừng bàn giao, Asset chuyển sang quy trình xử lý thiết bị (FR-005). KHÔNG chuyển sang Rented.')">Không đạt – Ghi nhận sự cố</button></div></div></div>`);
+function verifySN(sn){
+  sn = sn.trim().toUpperCase(); const vr = document.getElementById('vr'), ok = RES.assigned.includes(sn);
+  vr.innerHTML = ok ? `<div class="alert ok">✔ ${sn} thuộc Assignment của ${RES.id} — ${byId(RES.model).name}</div>` : `<div class="alert err">✖ ${sn||'Serial'} không thuộc Assignment của đơn ${RES.id}. Không thể tiếp tục.</div>`;
+  document.getElementById('ck').hidden = !ok; document.getElementById('cksn').textContent = sn;
+}
+function preOk(){ if([...document.querySelectorAll('.ci')].some(c=>!c.checked)) return alert('Cần hoàn tất toàn bộ checklist trước khi bàn giao.'); location.hash = '#/admin/handover'; }
+
+pages['admin/handover'] = () => dash('admin/handover', `<div class="ph"><h1>Bàn giao – Handover</h1></div><div class="grid g2">
+  <div class="card"><h3>Thông tin thiết bị</h3>${[['Mã đơn',RES.id],['Serial','SN-A7IV-001'],['Model','Sony A7 IV'],['Tình trạng trước giao','Đạt Pre-Inspection'],['Phụ kiện',byId('a7iv').acc.join(', ')]].map(([k,v])=>`<div class="row"><span class="muted">${k}</span><b>${v}</b></div>`).join('')}
+   <div class="grid g3" style="gap:8px;margin-top:12px">${'📷🔋🎒'.match(/../gu).map(e=>`<div class="thumb" style="font-size:28px">${e}</div>`).join('')}</div></div>
+  <form class="card" onsubmit="event.preventDefault();alert('Đã lưu bàn giao. Asset SN-A7IV-001: ASSIGNED → RENTED');location.hash='#/admin'">
+   <h3>Xác nhận bàn giao</h3><label class="f req">Tên khách nhận<input required value="${RES.cus}"></label><label class="f">Người giao<input value="Trần Minh (đang đăng nhập)" readonly></label>
+   <label class="f req">Thời điểm giao thực tế<input type="datetime-local" required value="${iso(new Date())}T09:00"></label>
+   <label class="check"><input type="checkbox" required>Đã giao đủ thiết bị và phụ kiện</label><label class="check"><input type="checkbox" required>Khách hàng xác nhận đã nhận thiết bị</label><label class="check"><input type="checkbox" required>Nhân viên xác nhận bàn giao</label>
+   <label class="f" style="margin-top:12px">Biên bản / chữ ký<input type="file"></label><button class="btn" style="width:100%">Hoàn tất bàn giao</button></form></div>`);
+
+pages['admin/return'] = () => dash('admin/return', `<div class="ph"><h1>Tiếp nhận thiết bị trả – Return</h1></div>
+  <div class="card"><form style="display:flex;gap:8px" onsubmit="event.preventDefault();document.getElementById('rt').hidden=false"><input placeholder="Mã đơn thuê / Serial Number / QR Code" value="SN-A7IV-001"><button class="btn">Tìm</button></form></div>
+  <div id="rt" hidden><div class="grid g2" style="margin-top:20px"><div class="card"><h3>Assignment</h3>${[['Thiết bị','Sony A7 IV'],['Serial','SN-A7IV-001'],['Ngày trả dự kiến','15/12/2026'],['Thời điểm trả thực tế',new Date().toLocaleString('vi-VN')],['Nhân viên tiếp nhận','Trần Minh (đang đăng nhập)']].map(([k,v])=>`<div class="row"><span class="muted">${k}</span><b>${v}</b></div>`).join('')}</div>
+   <form class="card" onsubmit="event.preventDefault();alert('Đã tiếp nhận. Asset → RETURNED_INSPECTION (chưa về AVAILABLE, chờ Post-Inspection).');location.hash='#/admin/post'">
+    <h3>Tình trạng khi tiếp nhận</h3>${[['Tình trạng bên ngoài',['Bình thường','Trầy xước','Nứt vỡ']],['Đầy đủ phụ kiện',['Đủ','Thiếu']],['Thiết bị hoạt động',['Có','Không']],['Hư hỏng mới',['Không','Có']]].map(([k,o])=>`<label class="f">${k}<select>${o.map(x=>`<option>${x}</option>`).join('')}</select></label>`).join('')}
+    <label class="f">Hình ảnh khi nhận lại<input type="file" accept="image/*" multiple></label><label class="f">Ghi chú<textarea rows="2"></textarea></label>
+    <button class="btn" style="width:100%">Xác nhận tiếp nhận thiết bị</button></form></div>
+   <div class="card" style="margin-top:20px;border-color:#FCA5A5"><h3>Khách báo mất / chưa trả thiết bị</h3><p class="muted">Ghi nhận sự cố mất thiết bị — không tạo Return và không đánh dấu thiết bị đã trả.</p><button class="btn danger" onclick="alert('Đã tạo báo cáo sự cố mất thiết bị cho SN-A7IV-001. Assignment vẫn ở trạng thái RENTED.')">Ghi nhận sự cố mất thiết bị</button></div></div>`);
+
+pages['admin/post'] = () => dash('admin/post', `<div class="ph"><h1>Kiểm tra sau trả – Post-Inspection</h1></div>${assetTable(ASSETS.filter(a=>a.status==='RETURNED_INSPECTION'))}
+  <div class="card" style="margin-top:20px"><h3>Kết quả kiểm tra SN-GM2470-001</h3>${CHECKS.flatMap(c=>c[1]).map(t=>`<label class="check"><input type="checkbox">${t}</label>`).join('')}
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px"><button class="btn" onclick="alert('Asset → AVAILABLE. Hồ sơ chuyển sang Settlement.')">Đạt – Trả về Available</button><button class="btn danger" onclick="alert('Asset → MAINTENANCE. Tạo phí phát sinh trong Settlement.')">Hư hỏng – Chuyển bảo trì</button></div></div>`);
+
+pages['admin/maintenance'] = q => {
+  const f = (q.get('f')||'').toLowerCase(), list = MAINT.filter(x=>(x.sn+byId(ASSETS.find(a=>a.sn===x.sn).model).name).toLowerCase().includes(f));
+  return dash('admin/maintenance', `<div class="ph"><h1>Bảo trì & Thanh lý</h1></div>
+  <form class="card" style="display:flex;gap:8px;flex-wrap:wrap" onsubmit="event.preventDefault();location.hash='#/admin/maintenance?f='+encodeURIComponent(this.f.value)"><input name="f" style="flex:1;min-width:200px" value="${f}" placeholder="Model / Serial"><select style="width:auto"><option>Tất cả chi nhánh</option><option>HCM 01</option><option>HCM 02</option></select><input type="month" style="width:auto"><button class="btn">Lọc</button></form>
+  <h3 style="margin-top:24px">Đang bảo trì</h3><div class="tbl"><table><tr><th>Serial</th><th>Model</th><th>Chi nhánh</th><th>Lý do</th><th>Bắt đầu</th><th>Phụ trách</th><th>Phiếu</th><th></th></tr>
+   ${list.map(x=>{const a=ASSETS.find(y=>y.sn===x.sn);return `<tr><td><b>${x.sn}</b></td><td>${byId(a.model).name}</td><td>${a.branch}</td><td>${x.reason}</td><td>${vn(x.start)}</td><td>${x.staff}</td><td>${x.ticket}</td><td><button class="btn sm ghost" onclick="alert('Hoàn tất bảo trì → AVAILABLE')">Hoàn tất</button> <button class="btn sm ghost" style="color:#DC2626;border-color:#DC2626" onclick="confirm('Thanh lý thiết bị ${x.sn}? Asset sẽ chuyển sang RETIRED.')">Thanh lý</button></td></tr>`}).join('')}</table></div>
+  <h3 style="margin-top:24px">Đã thanh lý</h3>${assetTable(ASSETS.filter(a=>a.status==='RETIRED'))}`);
+};
+
+pages['admin/settlement'] = () => {
+  const cnt = s => SETTLE.filter(x=>x.st===s).length;
+  return dash('admin/settlement', `<div class="ph"><h1>Xử lý sau thuê – Settlement</h1></div>
+  <div class="grid g5">${Object.keys(SST).map(s=>`<div class="card kpi"><span class="muted">${SST[s][1]}</span><div class="n">${cnt(s)}</div></div>`).join('')}</div>
+  <div class="tbl" style="margin-top:20px"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Tiền cọc</th><th>Phí phát sinh</th><th>Hoàn trả / Thu thêm</th><th>Trạng thái</th><th></th></tr>
+   ${SETTLE.map(x=>{const c=settleCalc(x);return `<tr><td><b>${x.id}</b></td><td>${x.cus}</td><td>${fmt(x.dep)}</td><td>${fmt(c.charge)}</td><td style="color:${c.net>=0?'#166534':'#B91C1C'};font-weight:600">${c.net>=0?'Hoàn '+fmt(c.net):'Thu thêm '+fmt(-c.net)}</td><td>${sbadge(x.st)}</td><td><button class="btn sm ghost" onclick="settleDetail('${x.id}')">${x.st==='Draft'?'Đối soát':'Xem'}</button></td></tr>`}).join('')}</table></div><div id="sd"></div>`);
+};
+function settleDetail(id){
+  const x = SETTLE.find(s=>s.id===id), m = byId(x.model), draft = x.st==='Draft';
+  const act = {
+    Draft:`<button class="btn" onclick="settleConfirm('${id}')">Xác nhận đối soát</button>`,
+    RefundPending:`<button class="btn" onclick="settleSet('${id}','Completed')">Hoàn tiền thành công</button> <button class="btn ghost" onclick="settleSet('${id}','TransactionReview')">Giao dịch lỗi</button>`,
+    AwaitingPayment:`<button class="btn" onclick="settleSet('${id}','Completed')">Khách đã thanh toán đủ</button> <button class="btn ghost" onclick="settleSet('${id}','TransactionReview')">Giao dịch lỗi</button>`,
+    TransactionReview:`<button class="btn" onclick="settleSet('${id}',settleCalc(SETTLE.find(s=>s.id==='${id}')).net>=0?'RefundPending':'AwaitingPayment')">Xử lý lại giao dịch</button> <button class="btn ghost" onclick="settleSet('${id}','Completed')">Đã xác minh hoàn tất</button>`,
+    Completed:'<div class="alert ok">Đơn thuê đã hoàn tất nghĩa vụ tài chính.</div>'}[x.st];
+  document.getElementById('sd').innerHTML = `<div class="card" style="margin-top:20px;max-width:640px"><div class="ph" style="margin:0 0 8px"><h3 style="margin:0">Đối soát ${x.id} – ${x.cus}</h3>${sbadge(x.st)}</div>
+   <div class="row"><span>Thiết bị</span><b>${m.name} (${fmt(m.price)}/ngày)</b></div><div class="row"><span>Tiền cọc đã thu</span><b>${fmt(x.dep)}</b></div>
+   <label class="f">Thời gian trả trễ (phút)<input type="number" min="0" id="s1" value="${x.late}" ${draft?'':'disabled'} oninput="recalc('${id}')"></label>
+   <label class="f">Phí hư hỏng / mất thiết bị (VNĐ)<input type="number" min="0" step="50000" id="s2" value="${x.dmg}" ${draft?'':'disabled'} oninput="recalc('${id}')"></label>
+   <label class="f">Lý do / căn cứ (biên bản Post-Inspection)<textarea rows="2" id="s3" ${draft?'':'disabled'}>${x.note||''}</textarea></label>
+   <div id="sr"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${act}</div></div>`;
+  recalc(id);
+}
+function recalc(id){
+  const x = SETTLE.find(s=>s.id===id), c = settleCalc({...x, late:+s1.value||0, dmg:+s2.value||0});
+  sr.innerHTML = `<div class="row"><span>Phí trả trễ (${hm(+s1.value||0)})</span><b>${fmt(c.late)}</b></div><div class="row"><span>Phí hư hỏng / mất</span><b>${fmt(+s2.value||0)}</b></div>
+   <div class="row total">${c.net>0?`<span>Hoàn trả khách</span><span style="color:#166534">${fmt(c.net)}</span>`:c.net<0?`<span>Thu thêm</span><span style="color:#B91C1C">${fmt(-c.net)}</span>`:'<span>Khấu trừ toàn bộ tiền cọc</span><span>0 VNĐ</span>'}</div>`;
+}
+function settleConfirm(id){
+  const x = SETTLE.find(s=>s.id===id); x.late = +s1.value||0; x.dmg = +s2.value||0; x.note = s3.value;
+  if(x.dmg>0 && !x.note.trim()) return alert('Cần ghi lý do / căn cứ cho khoản phí hư hỏng.');
+  const net = settleCalc(x).net;
+  settleSet(id, net>0 ? 'RefundPending' : net<0 ? 'AwaitingPayment' : 'Completed');
+}
+function settleSet(id, st){ SETTLE.find(s=>s.id===id).st = st; route(); settleDetail(id); }
+
+// ---------- Router ----------
+function route(){
+  const [path, qs] = location.hash.slice(2).split('?'), q = new URLSearchParams(qs||'');
+  const parts = (path||'').split('/'), key = parts[0]==='admin' ? parts.slice(0,2).join('/') : parts[0]||'home';
+  const fn = pages[key] || (key==='#how'?pages.home:null);
+  document.getElementById('app').innerHTML = fn ? fn(q, parts[key.split('/').length]) : pages.home(q);
+  if(location.hash==='#/#how') document.getElementById('how')?.scrollIntoView(); else scrollTo(0,0);
+  if(key==='admin/assign'){ picked.length=0; renderPicked(); }
+  if(key==='product' && document.getElementById('bk')) document.getElementById('bk').dispatchEvent(new Event('input'));
+}
+addEventListener('hashchange', route); route();
+</script>
+</body>
+</html>
