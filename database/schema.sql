@@ -1,0 +1,126 @@
+-- RentMate – CSDL cho WF1: Đặt thuê thiết bị (theo class diagram)
+-- PostgreSQL 14+ (chạy được trên Neon / Supabase / Vercel Postgres)
+
+CREATE EXTENSION IF NOT EXISTS btree_gist;  -- dùng cho ràng buộc chống trùng lịch thiết bị
+
+-- ===== Enumerations =====
+CREATE TYPE user_role           AS ENUM ('CUSTOMER','STAFF','ADMIN');
+CREATE TYPE user_status         AS ENUM ('ACTIVE','INACTIVE','SUSPENDED');
+CREATE TYPE product_status      AS ENUM ('ACTIVE','INACTIVE','DISCONTINUED');
+CREATE TYPE order_status        AS ENUM ('PENDING_PAYMENT','PAID','CONFIRMED','PREPARING','DELIVERED','RENTING','RETURNED','COMPLETED','CANCELLED');
+CREATE TYPE detail_status       AS ENUM ('PENDING','ASSET_ASSIGNED','RENTING','RETURNED','CANCELLED');
+CREATE TYPE delivery_method     AS ENUM ('PICKUP','DELIVERY');
+CREATE TYPE condition_status    AS ENUM ('NEW','GOOD','FAIR','DAMAGED','LOST');
+CREATE TYPE availability_status AS ENUM ('AVAILABLE','RESERVED','RENTED','MAINTENANCE','RETIRED');
+CREATE TYPE payment_type        AS ENUM ('RENTAL_FEE','DEPOSIT','FULL');
+CREATE TYPE payment_method      AS ENUM ('VNPAY','MOMO','BANK_TRANSFER','CASH');
+CREATE TYPE payment_status      AS ENUM ('PENDING','SUCCESS','FAILED','CANCELLED');
+
+-- ===== User =====
+CREATE TABLE users (
+  user_id       SERIAL PRIMARY KEY,
+  full_name     VARCHAR(100) NOT NULL,
+  email         VARCHAR(255) NOT NULL UNIQUE,
+  phone         VARCHAR(20),
+  password_hash VARCHAR(255) NOT NULL,
+  role          user_role   NOT NULL DEFAULT 'CUSTOMER',
+  status        user_status NOT NULL DEFAULT 'ACTIVE',
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- ===== Product (mẫu thiết bị) =====
+CREATE TABLE products (
+  product_id     SERIAL PRIMARY KEY,
+  product_name   VARCHAR(150) NOT NULL,
+  category       VARCHAR(50)  NOT NULL,
+  brand          VARCHAR(50),
+  description    TEXT,
+  daily_price    NUMERIC(12,0) NOT NULL CHECK (daily_price > 0),
+  deposit_amount NUMERIC(12,0) NOT NULL DEFAULT 0 CHECK (deposit_amount >= 0),
+  status         product_status NOT NULL DEFAULT 'ACTIVE',
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- ===== Asset (thiết bị vật lý) — Product 1 ── 0..* Asset =====
+CREATE TABLE assets (
+  asset_id            SERIAL PRIMARY KEY,
+  product_id          INT NOT NULL REFERENCES products(product_id),
+  serial_number       VARCHAR(50) NOT NULL UNIQUE,
+  condition_status    condition_status    NOT NULL DEFAULT 'NEW',
+  availability_status availability_status NOT NULL DEFAULT 'AVAILABLE',
+  purchase_date       DATE,
+  note                TEXT,
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX ON assets (product_id, availability_status);
+
+-- ===== RentalOrder — User 1 ── 0..* RentalOrder =====
+CREATE TABLE rental_orders (
+  rental_order_id  SERIAL PRIMARY KEY,
+  customer_id      INT NOT NULL REFERENCES users(user_id),
+  order_date       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  delivery_address VARCHAR(255),
+  delivery_method  delivery_method NOT NULL DEFAULT 'PICKUP',
+  status           order_status    NOT NULL DEFAULT 'PENDING_PAYMENT',
+  total_amount     NUMERIC(12,0) NOT NULL DEFAULT 0 CHECK (total_amount >= 0),
+  deposit_amount   NUMERIC(12,0) NOT NULL DEFAULT 0 CHECK (deposit_amount >= 0),
+  note             TEXT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- giao tận nơi thì bắt buộc có địa chỉ
+  CHECK (delivery_method = 'PICKUP' OR delivery_address IS NOT NULL)
+);
+CREATE INDEX ON rental_orders (customer_id);
+
+-- ===== RentalOrderDetail — RentalOrder 1 ◆── 1..* Detail; Detail 0..* ── 0..1 Asset =====
+CREATE TABLE rental_order_details (
+  rental_detail_id  SERIAL PRIMARY KEY,
+  rental_order_id   INT NOT NULL REFERENCES rental_orders(rental_order_id) ON DELETE CASCADE,
+  product_id        INT NOT NULL REFERENCES products(product_id),
+  asset_id          INT REFERENCES assets(asset_id),          -- NULL cho tới khi nhân viên gán thiết bị
+  rental_price      NUMERIC(12,0) NOT NULL CHECK (rental_price >= 0),  -- giá/ngày tại thời điểm đặt
+  rental_start_date TIMESTAMPTZ NOT NULL,
+  rental_end_date   TIMESTAMPTZ NOT NULL,
+  deposit_amount    NUMERIC(12,0) NOT NULL DEFAULT 0 CHECK (deposit_amount >= 0),
+  subtotal          NUMERIC(12,0) NOT NULL CHECK (subtotal >= 0),
+  status            detail_status NOT NULL DEFAULT 'PENDING',
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (rental_end_date > rental_start_date),
+  CHECK (asset_id IS NOT NULL OR status IN ('PENDING','CANCELLED')),
+  -- một thiết bị không thể được gán cho hai đơn trùng thời gian
+  EXCLUDE USING gist (asset_id WITH =, tstzrange(rental_start_date, rental_end_date) WITH &&)
+    WHERE (asset_id IS NOT NULL AND status <> 'CANCELLED')
+);
+CREATE INDEX ON rental_order_details (rental_order_id);
+CREATE INDEX ON rental_order_details (product_id, rental_start_date, rental_end_date);
+
+-- ===== Payment — RentalOrder 1 ── 0..* Payment =====
+CREATE TABLE payments (
+  payment_id       SERIAL PRIMARY KEY,
+  rental_order_id  INT NOT NULL REFERENCES rental_orders(rental_order_id),
+  payment_type     payment_type   NOT NULL DEFAULT 'FULL',
+  amount           NUMERIC(12,0)  NOT NULL CHECK (amount > 0),
+  payment_method   payment_method NOT NULL,
+  transaction_code VARCHAR(100) UNIQUE,                       -- mã giao dịch từ VNPAY/MoMo
+  payment_status   payment_status NOT NULL DEFAULT 'PENDING',
+  paid_at          TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (payment_status <> 'SUCCESS' OR paid_at IS NOT NULL)
+);
+CREATE INDEX ON payments (rental_order_id);
+
+-- ===== checkAvailability(productId, start, end) =====
+-- Số thiết bị còn trống = thiết bị không bảo trì/thanh lý − số dòng đơn (đã gán hoặc chưa) trùng lịch
+CREATE FUNCTION available_qty(p_product INT, p_start TIMESTAMPTZ, p_end TIMESTAMPTZ) RETURNS INT
+LANGUAGE sql STABLE AS $$
+  SELECT (SELECT count(*) FROM assets
+           WHERE product_id = p_product AND availability_status NOT IN ('MAINTENANCE','RETIRED'))
+       - (SELECT count(*) FROM rental_order_details d JOIN rental_orders o USING (rental_order_id)
+           WHERE d.product_id = p_product
+             AND d.status NOT IN ('RETURNED','CANCELLED')
+             AND o.status NOT IN ('CANCELLED','RETURNED','COMPLETED')
+             AND tstzrange(d.rental_start_date, d.rental_end_date) && tstzrange(p_start, p_end))::INT
+$$;
