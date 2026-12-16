@@ -1,8 +1,8 @@
--- Dữ liệu mẫu khớp với prototype trên web. Mật khẩu mẫu là bcrypt hash giả, thay khi làm backend.
+-- Dữ liệu mẫu khớp với prototype trên web. Mật khẩu của cả 3 tài khoản mẫu: 123456
 INSERT INTO users (full_name, email, phone, password_hash, role) VALUES
-  ('Nguyễn Văn An', 'an@example.com',    '0901234567', '$2b$10$placeholder', 'CUSTOMER'),
-  ('Lê Hoa',        'staff@rentmate.vn', '0907654321', '$2b$10$placeholder', 'STAFF'),
-  ('Quản trị viên', 'admin@rentmate.vn', '0900000000', '$2b$10$placeholder', 'ADMIN');
+  ('Nguyễn Văn An', 'an@example.com',    '0901234567', 'scrypt$7a6d2db759bb7f98da01214b57cc01e7$64807c432f44dc0c92e6cb197992a36702fb431f59d5e2683b254e6e07c498b5', 'CUSTOMER'),
+  ('Lê Hoa',        'staff@rentmate.vn', '0907654321', 'scrypt$7a6d2db759bb7f98da01214b57cc01e7$64807c432f44dc0c92e6cb197992a36702fb431f59d5e2683b254e6e07c498b5', 'STAFF'),
+  ('Quản trị viên', 'admin@rentmate.vn', '0900000000', 'scrypt$7a6d2db759bb7f98da01214b57cc01e7$64807c432f44dc0c92e6cb197992a36702fb431f59d5e2683b254e6e07c498b5', 'ADMIN');
 
 INSERT INTO products (product_name, category, brand, daily_price, deposit_amount) VALUES
   ('Sony A7 IV',            'Máy ảnh', 'Sony',  450000,  8000000),

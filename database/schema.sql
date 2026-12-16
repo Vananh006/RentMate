@@ -92,7 +92,7 @@ CREATE TABLE rental_order_details (
   CHECK (asset_id IS NOT NULL OR status IN ('PENDING','CANCELLED')),
   -- một thiết bị không thể được gán cho hai đơn trùng thời gian
   EXCLUDE USING gist (asset_id WITH =, tstzrange(rental_start_date, rental_end_date) WITH &&)
-    WHERE (asset_id IS NOT NULL AND status <> 'CANCELLED')
+    WHERE (asset_id IS NOT NULL AND status NOT IN ('CANCELLED','RETURNED'))
 );
 CREATE INDEX ON rental_order_details (rental_order_id);
 CREATE INDEX ON rental_order_details (product_id, rental_start_date, rental_end_date);
@@ -122,5 +122,7 @@ LANGUAGE sql STABLE AS $$
            WHERE d.product_id = p_product
              AND d.status NOT IN ('RETURNED','CANCELLED')
              AND o.status NOT IN ('CANCELLED','RETURNED','COMPLETED')
+             -- đơn chờ thanh toán quá 15 phút thì hết giữ chỗ
+             AND NOT (o.status = 'PENDING_PAYMENT' AND o.created_at < now() - interval '15 minutes')
              AND tstzrange(d.rental_start_date, d.rental_end_date) && tstzrange(p_start, p_end))::INT
 $$;
