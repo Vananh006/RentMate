@@ -18,9 +18,9 @@ const call = async (method, path, body, token) => {
 };
 let n = 0; const ok = (c, m, x) => { if (!c) { console.log('FAIL -', m, JSON.stringify(x)); process.exitCode = 1; } else { n++; console.log('ok -', m); } };
 try {
-  let r = await call('POST', 'auth', { action: 'login', email: 'an@example.com', password: 'sai' });
+  let r = await call('POST', 'auth', { action: 'login', email: 'khach@rentmate.vn', password: 'sai' });
   ok(r.s === 401, 'sai mật khẩu bị từ chối', r);
-  const cus = (await call('POST', 'auth', { action: 'login', email: 'an@example.com', password: '123456' })).j.token;
+  const cus = (await call('POST', 'auth', { action: 'login', email: 'khach@rentmate.vn', password: '123456' })).j.token;
   const staff = (await call('POST', 'auth', { action: 'login', email: 'staff@rentmate.vn', password: '123456' })).j.token;
   ok(cus && staff, 'đăng nhập khách và nhân viên');
   r = await call('POST', 'auth', { action: 'register', fullName: 'Khách Mới', email: 'moi@example.com', password: '123456' });
@@ -31,22 +31,28 @@ try {
   r = await call('GET', 'products?q=sony');
   ok(r.s === 200 && r.j.length === 2, 'tìm "sony" ra 2 sản phẩm', r);
   r = await call('GET', 'products?id=1&start=2027-01-10&end=2027-01-15');
-  ok(r.j.available === 2 && r.j.days === 5 && r.j.rentalFee === 2250000, 'A7 IV: còn 2 máy, 5 ngày, 2.250.000đ', r.j);
+  ok(r.j.available === 4 && r.j.units === undefined && r.j.days === 5 && r.j.rentalFee === 2250000, 'A7 IV: còn 4 máy, 5 ngày, 2.250.000đ', r.j);
 
-  r = await call('POST', 'orders', { items: [{ productId: 1, qty: 3, start: '2027-01-10', end: '2027-01-15' }] }, cus);
+  r = await call('POST', 'orders', { items: [{ productId: 1, qty: 5, start: '2027-01-10', end: '2027-01-15' }] }, cus);
   ok(r.s === 409, 'không cho đặt quá số máy trống', r);
   r = await call('POST', 'orders', { items: [{ productId: 1, qty: 1, start: '2027-01-10', end: '2027-01-15' }] });
   ok(r.s === 401, 'chưa đăng nhập không đặt được', r);
-  r = await call('POST', 'orders', { items: [{ productId: 1, qty: 2, start: '2027-01-10', end: '2027-01-15' }, { productId: 6, qty: 1, start: '2027-01-10', end: '2027-01-13' }], deliveryMethod: 'DELIVERY', deliveryAddress: '1 Lê Lợi' }, cus);
-  ok(r.s === 200 && Number(r.j.total_amount) === 2 * 2250000 + 450000 && Number(r.j.deposit_amount) === 18000000, 'tạo đơn: tiền thuê 4.950.000, cọc 18.000.000', r.j);
+  r = await call('POST', 'orders', { items: [{ productId: 1, qty: 4, start: '2027-01-10', end: '2027-01-15' }, { productId: 5, qty: 1, start: '2027-01-10', end: '2027-01-13' }], deliveryMethod: 'DELIVERY', deliveryAddress: '1 Lê Lợi' }, cus);
+  ok(r.s === 200 && Number(r.j.total_amount) === 4 * 2250000 + 450000 + 50000 && Number(r.j.deposit_amount) === 34000000, 'tạo đơn: thuê 9.450.000 + ship 50.000, cọc 34.000.000', r.j);
   const oid = r.j.rental_order_id;
   r = await call('GET', 'products?id=1&start=2027-01-12&end=2027-01-20');
   ok(r.j.available === 0, 'đặt xong thì A7 IV hết máy trong khoảng trùng', r.j);
+  r = await call('GET', 'products?id=1&month=2027-01');
+  ok(r.j.length === 31 && r.j.find(x => x.day === '2027-01-12').n === 0 && r.j.find(x => x.day === '2027-01-20').n === 4, 'lịch tháng: ngày 12 hết máy, ngày 20 còn 4', r.j);
+  r = await call('GET', 'products');
+  ok(r.j.find(p => p.product_id === 1).units === 4, 'danh sách có số máy khai thác', r.j);
+  r = await call('GET', 'orders', null, cus);
+  ok(r.j.length === 1 && r.j[0].details.length === 5 && r.j[0].email === 'khach@rentmate.vn', 'danh sách đơn kèm chi tiết và email khách', r.j);
 
   r = await call('PATCH', 'orders?id=' + oid, { status: 'CONFIRMED' }, cus);
   ok(r.s === 409 || r.s === 403, 'khách không tự xác nhận đơn', r);
   r = await call('POST', 'payments', { orderId: oid, method: 'VNPAY' }, cus);
-  ok(r.s === 200 && Number(r.j.amount) === 22950000, 'tạo thanh toán 22.950.000', r.j);
+  ok(r.s === 200 && Number(r.j.amount) === 43500000, 'tạo thanh toán 43.500.000', r.j);
   const pid = r.j.payment_id;
   r = await call('PATCH', 'payments?id=' + pid, { status: 'SUCCESS' }, cus);
   ok(r.s === 200 && r.j.paid_at && r.j.transaction_code, 'thanh toán thành công (mock)', r.j);
@@ -54,12 +60,12 @@ try {
   ok(r.s === 409, 'không xử lý thanh toán hai lần', r);
 
   r = await call('GET', 'orders?id=' + oid, null, cus);
-  ok(r.j.status === 'PAID' && r.j.details.length === 3, 'đơn PAID, 3 dòng thiết bị', r.j);
+  ok(r.j.status === 'PAID' && r.j.details.length === 5, 'đơn PAID, 5 dòng thiết bị', r.j);
   const d = r.j.details.filter(x => x.product_id === 1);
   r = await call('GET', 'products?id=1&start=2027-01-10&end=2027-01-15&assets=1', null, cus);
   ok(r.s === 403, 'khách không xem được danh sách máy', r);
   r = await call('GET', 'products?id=1&start=2027-01-10&end=2027-01-15&assets=1', null, staff);
-  ok(r.j.length === 2, 'nhân viên thấy 2 máy A7 IV trống', r.j);
+  ok(r.j.length === 4, 'nhân viên thấy 4 máy A7 IV trống', r.j);
   r = await call('PATCH', 'orders?id=' + oid, { status: 'CONFIRMED' }, staff);
   ok(r.j.status === 'CONFIRMED', 'nhân viên xác nhận đơn', r);
   r = await call('PATCH', 'orders?id=' + oid, { status: 'PREPARING' }, staff);
@@ -67,11 +73,11 @@ try {
   await call('PATCH', 'orders?id=' + oid, { detailId: d[0].rental_detail_id, assetId: 1 }, staff);
   r = await call('PATCH', 'orders?id=' + oid, { detailId: d[1].rental_detail_id, assetId: 1 }, staff);
   ok(r.s === 409, 'chặn gán một máy cho hai dòng trùng lịch', r);
-  r = await call('PATCH', 'orders?id=' + oid, { detailId: d[1].rental_detail_id, assetId: 4 }, staff);
+  r = await call('PATCH', 'orders?id=' + oid, { detailId: d[1].rental_detail_id, assetId: 6 }, staff);
   ok(r.s === 400, 'chặn gán máy khác sản phẩm', r);
-  await call('PATCH', 'orders?id=' + oid, { detailId: d[1].rental_detail_id, assetId: 2 }, staff);
-  const rode = (await call('GET', 'orders?id=' + oid, null, staff)).j.details.find(x => x.product_id === 6);
-  await call('PATCH', 'orders?id=' + oid, { detailId: rode.rental_detail_id, assetId: 9 }, staff);
+  for (const [k, a] of [[1, 2], [2, 3], [3, 4]]) await call('PATCH', 'orders?id=' + oid, { detailId: d[k].rental_detail_id, assetId: a }, staff);
+  const rode = (await call('GET', 'orders?id=' + oid, null, staff)).j.details.find(x => x.product_id === 5);
+  await call('PATCH', 'orders?id=' + oid, { detailId: rode.rental_detail_id, assetId: 13 }, staff);
   for (const s of ['PREPARING', 'DELIVERED', 'RENTING']) r = await call('PATCH', 'orders?id=' + oid, { status: s }, staff);
   ok(r.j.status === 'RENTING', 'đơn đi tới Đang thuê', r);
   ok((await db.query(`SELECT availability_status s FROM assets WHERE asset_id=1`)).rows[0].s === 'RENTED', 'máy chuyển sang RENTED');
@@ -79,12 +85,12 @@ try {
   ok(r.s === 409, 'không nhảy cóc trạng thái', r);
 
   // giữ chỗ hết hạn
-  r = await call('POST', 'orders', { items: [{ productId: 3, qty: 1, start: '2027-02-01', end: '2027-02-03' }] }, cus);
+  r = await call('POST', 'orders', { items: [{ productId: 4, qty: 1, start: '2027-02-01', end: '2027-02-03' }] }, cus);
   await db.query(`UPDATE rental_orders SET created_at = now() - interval '20 minutes' WHERE rental_order_id = $1`, [r.j.rental_order_id]);
   const r2 = await call('POST', 'payments', { orderId: r.j.rental_order_id, method: 'MOMO' }, cus);
   ok(r2.s === 409, 'quá 15 phút không thanh toán được', r2);
-  r = await call('GET', 'products?id=3&start=2027-02-01&end=2027-02-03');
-  ok(r.j.available === 1, 'hết giữ chỗ thì máy được trả lại', r.j);
+  r = await call('GET', 'products?id=4&start=2027-02-01&end=2027-02-03');
+  ok(r.j.available === 2, 'hết giữ chỗ thì máy được trả lại', r.j);
   r = await call('GET', 'orders', null, 'abc.def');
   ok(r.s === 401, 'token giả bị từ chối', r);
 } finally {

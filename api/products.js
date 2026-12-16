@@ -1,5 +1,6 @@
 // GET /api/products?q=&category=            → danh sách sản phẩm đang kinh doanh
 // GET /api/products?id=&start=&end=         → chi tiết + số máy trống + tiền thuê
+// GET /api/products?id=&month=YYYY-MM        → số máy trống từng ngày (lịch)
 // GET /api/products?id=&start=&end=&assets=1 → (nhân viên) thiết bị cụ thể còn trống, ưu tiên máy ít lượt thuê
 import { q } from '../lib/db.js';
 import { handler, fail, auth } from '../lib/http.js';
@@ -8,19 +9,27 @@ export const rentalDays = (start, end) => Math.max(1, Math.ceil((new Date(end) -
 
 export default handler({
   async GET(req) {
-    const { id, q: kw, category, start, end, assets } = req.query;
+    const { id, q: kw, category, start, end, assets, month } = req.query;
 
     if (!id) {
-      return q(`SELECT product_id, product_name, category, brand, description, daily_price, deposit_amount
+      return q(`SELECT product_id, product_name, category, brand, description, daily_price, deposit_amount,
+                       (SELECT count(*) FROM assets a WHERE a.product_id = products.product_id
+                          AND a.availability_status NOT IN ('MAINTENANCE','RETIRED'))::int AS units
                 FROM products
                 WHERE status = 'ACTIVE'
                   AND ($1::text IS NULL OR product_name ILIKE '%' || $1 || '%' OR brand ILIKE '%' || $1 || '%')
                   AND ($2::text IS NULL OR category = $2)
-                ORDER BY product_name`, [kw || null, category || null]);
+                ORDER BY product_id`, [kw || null, category || null]);
     }
 
     const [p] = await q('SELECT * FROM products WHERE product_id = $1', [id]);
     if (!p) fail(404, 'Không tìm thấy sản phẩm');
+    if (month) {   // lịch khả dụng: số máy trống từng ngày trong tháng (YYYY-MM)
+      if (!/^\d{4}-\d{2}$/.test(month)) fail(400, 'Tháng không hợp lệ');
+      return q(`SELECT to_char(d, 'YYYY-MM-DD') AS day, available_qty($1, d, d + interval '1 day') AS n
+                FROM generate_series($2::date, $2::date + interval '1 month' - interval '1 day', interval '1 day') d`,
+        [id, month + '-01']);
+    }
     if (!start || !end) return p;
     if (!(new Date(end) > new Date(start))) fail(400, 'Ngày trả phải sau ngày nhận');
 

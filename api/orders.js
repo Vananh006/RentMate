@@ -6,6 +6,8 @@ import { q, tx } from '../lib/db.js';
 import { handler, fail, auth, isStaff } from '../lib/http.js';
 import { rentalDays } from './products.js';
 
+const SHIP_FEE = 50000;   // phí giao tận nơi, cộng vào total_amount
+
 // Luồng trạng thái hợp lệ của đơn
 const NEXT = {
   PENDING_PAYMENT: ['PAID', 'CANCELLED'],
@@ -28,7 +30,16 @@ export default handler({
     const user = auth(req);
     const { id, status } = req.query;
     if (!id) {
-      return q(`SELECT o.*, u.full_name AS customer_name FROM rental_orders o JOIN users u ON u.user_id = o.customer_id
+      return q(`SELECT o.*, u.full_name, u.email, u.phone,
+                  (SELECT json_agg(json_build_object('detail_id', d.rental_detail_id, 'product_id', d.product_id,
+                            'asset_id', d.asset_id, 'serial', a.serial_number, 'price', d.rental_price,
+                            'deposit', d.deposit_amount, 'subtotal', d.subtotal, 'status', d.status,
+                            'start', d.rental_start_date, 'end', d.rental_end_date) ORDER BY d.rental_detail_id)
+                   FROM rental_order_details d LEFT JOIN assets a USING (asset_id)
+                   WHERE d.rental_order_id = o.rental_order_id) AS details,
+                  (SELECT max(paid_at) FROM payments p
+                   WHERE p.rental_order_id = o.rental_order_id AND p.payment_status = 'SUCCESS') AS paid_at
+                FROM rental_orders o JOIN users u ON u.user_id = o.customer_id
                 WHERE ($1::int IS NULL OR o.customer_id = $1) AND ($2::order_status IS NULL OR o.status = $2)
                 ORDER BY o.created_at DESC LIMIT 200`,
         [isStaff(user) ? null : user.id, status || null]);
@@ -74,6 +85,7 @@ export default handler({
           total += sub; deposit += Number(p.deposit_amount);
         }
       }
+      if (deliveryMethod === 'DELIVERY') total += SHIP_FEE;
       const [done] = await run(`UPDATE rental_orders SET total_amount = $2, deposit_amount = $3 WHERE rental_order_id = $1 RETURNING *`,
         [o.rental_order_id, total, deposit]);
       return done;
