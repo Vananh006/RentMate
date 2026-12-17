@@ -121,7 +121,6 @@ a:hover .pic img{transform:scale(1.03)}
 .gal figure{margin:0}.gal figcaption{display:flex;justify-content:space-between;gap:12px;margin-top:14px}
 .gal figcaption span{font-weight:500}.gal figcaption small{color:var(--muted);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:860px){.gal{grid-template-columns:repeat(2,1fr);gap:28px 16px}.gal figcaption{flex-direction:column;gap:4px}}
-@media(max-width:600px){.plans .plan .big{font-size:34px}}
 .reasons{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;margin-bottom:56px}
 .reasons div{border-top:1px solid var(--text);padding-top:20px}
 .reasons b{display:block;font-size:13px;color:var(--blue);font-weight:600;margin-bottom:10px;font-variant-numeric:tabular-nums}
@@ -139,17 +138,6 @@ a:hover .pic img{transform:scale(1.03)}
 .quotes .who{border:0;padding:0;margin:0;display:flex;align-items:center;gap:12px;font-size:14px}.who small{display:block;color:var(--muted);font-size:13px}
 .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--blue);font-weight:600;font-size:14px;flex:none}
 @media(max-width:860px){.quotes{grid-template-columns:1fr;gap:36px}}
-.plans{display:grid;grid-template-columns:1.35fr 1fr;gap:24px;align-items:start}
-.plan{border:1px solid var(--border);border-radius:var(--r);padding:24px}
-.plan.main{border-color:var(--text);padding:36px}
-.plan .ph{margin:0 0 4px}
-.plan .badge{background:var(--text);color:var(--on-inverse)}
-.plan .big{font-size:44px;font-weight:500;letter-spacing:-.02em;line-height:1.1;margin:12px 0 4px;font-variant-numeric:tabular-nums}
-.plan .mid{font-size:26px;font-weight:500;letter-spacing:-.02em;margin:8px 0 2px;font-variant-numeric:tabular-nums}
-.plan ul{list-style:none;padding:0;margin:24px 0 28px;display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;font-size:15px;color:var(--text-2)}
-.plan li{display:flex;gap:8px}.plan li::before{content:'✓';color:var(--blue);font-weight:600}
-.side-plans{display:grid;gap:24px}.side-plans .plan{display:flex;justify-content:space-between;align-items:center;gap:16px}
-@media(max-width:860px){.plans{grid-template-columns:1fr}.plan ul{grid-template-columns:1fr}.plan.main{padding:24px}}
 .faq{display:grid;grid-template-columns:360px 1fr;gap:64px;align-items:start}
 .faq details{border-bottom:1px solid var(--border)}
 .faq summary{display:flex;justify-content:space-between;gap:16px;padding:20px 0;font-weight:500;cursor:pointer;list-style:none}
@@ -418,7 +406,7 @@ const SOCIAL = [
   ['YouTube','<path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/>'],
 ];
 const shell = body => `<header class="top"><div class="bar"><a class="logo" href="#/"><span class="mark" aria-hidden="true"></span>RentMate</a>
-  <nav aria-label="Điều hướng chính"><a href="#/products">Thiết bị</a><a href="#/#how">Cách thức thuê</a><a href="#/#pricing">Bảng giá</a><a href="#/orders">Tra cứu đơn</a>${isStaff()?'<a href="#/admin">Trang quản trị</a>':''}</nav>
+  <nav aria-label="Điều hướng chính"><a href="#/products">Thiết bị</a><a href="#/#how">Cách thức thuê</a><a href="#/orders">Tra cứu đơn</a>${isStaff()?'<a href="#/admin">Trang quản trị</a>':''}</nav>
   <div class="acts"><a class="tlink" href="#/cart">Giỏ thuê <span class="count" id="cartn">${cartCount()}</span></a>
   ${ME ? `<a class="tlink hide-sm" href="${isStaff()?'#/admin':'#/orders'}">${esc(ME.name)}</a><button class="tlink hide-sm" onclick="logout()">Đăng xuất</button>` : '<a class="tlink hide-sm" href="#/login">Đăng nhập</a>'}
   <a class="btn sm" href="#/products">Thuê ngay</a></div></div></header><main>${body}</main>
@@ -426,7 +414,7 @@ const shell = body => `<header class="top"><div class="bar"><a class="logo" href
    <div><a class="logo" href="#/"><span class="mark" aria-hidden="true"></span>RentMate</a><p>Cho thuê máy ảnh, ống kính, flycam, âm thanh và ánh sáng theo ngày. Chi nhánh HCM 01, HCM 02 và HN 01.</p>
     <div class="social">${SOCIAL.map(([n,p])=>`<a href="#/" title="${n} (sẽ cập nhật link)" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg></a>`).join('')}</div></div>
    <div><h4>Thiết bị</h4>${CATS.map(c=>`<a href="#/products?cat=${c[0]}">${CATN[c[0]]}</a>`).join('')}</div>
-   <div><h4>Hỗ trợ</h4><a href="#/#how">Cách thức thuê</a><a href="#/#pricing">Bảng giá</a><a href="#/#faq">Hỏi đáp</a><a href="#/orders">Tra cứu đơn thuê</a></div>
+   <div><h4>Hỗ trợ</h4><a href="#/#how">Cách thức thuê</a><a href="#/#faq">Hỏi đáp</a><a href="#/orders">Tra cứu đơn thuê</a></div>
    <div><h4>Tài khoản</h4><a href="#/login">Đăng nhập</a><a href="#/register">Tạo tài khoản</a><a href="#/cart">Giỏ thuê</a><a href="#/orders">Đơn thuê của tôi</a></div>
   </div><div class="fbot"><span>© 2026 RentMate</span><span>Giá thuê và tiền cọc trên trang là số liệu giả lập cho đồ án.</span></div></div></footer>`;
 const pcard = m => `<a class="pcard" href="#/product/${m.id}">${pic(m)}
@@ -436,9 +424,8 @@ const catOpts = sel => `<option value="">Tất cả danh mục</option>`+CATS.ma
 const VISIBLE = () => MODELS.filter(m=>m.visible!==false);
 
 const pages = {};
-pages.home = () => { const hero = byId('CAM-001') || VISIBLE()[0], base = hero.price;
+pages.home = () => { const hero = byId('CAM-001') || VISIBLE()[0];
   const firsts = CATS.map(c=>VISIBLE().find(m=>m.cat===c[0])).filter(Boolean);
-  const plan = (n, off) => Math.round(base*(1-off)/500)*500;
   return shell(`
 <section class="hero">
   <div class="copy">
@@ -482,21 +469,6 @@ pages.home = () => { const hero = byId('CAM-001') || VISIBLE()[0], base = hero.p
        ['Thuê flycam cho dự án du lịch ba ngày, máy được kiểm tra pin và cánh quạt trước khi giao. Trả máy xong nhận lại cọc nhanh.','Quốc Bảo','Nhiếp ảnh gia tự do','QB'],
        ['Nhóm mình thuê bộ micro và đèn cho podcast. Đơn thuê ghi rõ từng khoản phí và tiền cọc nên dễ chia tiền.','Thu Hà','Nhà sản xuất nội dung','TH']]
       .map(([q,n,r,i])=>`<blockquote><p>${q}</p><footer class="who"><span class="av" aria-hidden="true">${i}</span><span>${n}<small>${r}</small></span></footer></blockquote>`).join('')}
-  </div>
-</div></section>
-
-<section class="band" id="pricing"><div class="wrap">
-  <div class="band-h"><div><h2>Thuê càng lâu, giá mỗi ngày càng tốt</h2><p>Ví dụ với ${esc(hero.name)}. Tiền cọc tính riêng và được hoàn sau khi trả máy.</p></div></div>
-  <div class="plans">
-    <div class="plan main"><div class="ph"><h3 style="margin:0">Thuê theo ngày</h3><span class="badge nodot">Phổ biến</span></div>
-      <p class="muted" style="margin:0">Từ 1 đến 13 ngày, giá niêm yết</p>
-      <div class="big">${fmt(base)}<small class="muted" style="font-size:16px;font-weight:400">/ngày</small></div>
-      <ul><li>Thuê linh hoạt theo từng ngày</li><li>Đổi máy cùng loại nếu lỗi</li><li>Giao tận nơi ${fmt(50000)}</li><li>Hoàn 100% cọc khi máy nguyên vẹn</li></ul>
-      <a class="btn" href="#/products">Chọn thiết bị</a></div>
-    <div class="side-plans">
-      <div class="plan"><div><h3 style="margin:0">Gói dự án</h3><p class="muted" style="margin:2px 0 0;font-size:14px">Từ 14 ngày, giảm 25% giá thuê</p><div class="mid">${fmt(plan(0,.25))}<small class="muted" style="font-size:14px;font-weight:400">/ngày</small></div></div><a class="btn sm ghost" href="#/products">Chọn</a></div>
-      <p class="muted" style="margin:0;font-size:13px">Mức giảm của gói dự án là đề xuất, chưa áp dụng tự động khi thanh toán.</p>
-    </div>
   </div>
 </div></section>
 
