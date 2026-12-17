@@ -488,15 +488,14 @@ pages.home = () => { const hero = byId('CAM-001') || VISIBLE()[0], base = hero.p
 <section class="band" id="pricing"><div class="wrap">
   <div class="band-h"><div><h2>Thuê càng lâu, giá mỗi ngày càng tốt</h2><p>Ví dụ với ${esc(hero.name)}. Tiền cọc tính riêng và được hoàn sau khi trả máy.</p></div></div>
   <div class="plans">
-    <div class="plan main"><div class="ph"><h3 style="margin:0">Gói tuần</h3><span class="badge nodot">Phổ biến</span></div>
-      <p class="muted" style="margin:0">Từ 7 đến 13 ngày, giảm 15% giá thuê</p>
-      <div class="big">${fmt(plan(0,.15))}<small class="muted" style="font-size:16px;font-weight:400">/ngày</small></div>
-      <ul><li>Giữ máy cho cả tuần quay</li><li>Đổi máy cùng loại nếu lỗi</li><li>Giao tận nơi ${fmt(50000)}</li><li>Hoàn 100% cọc khi máy nguyên vẹn</li></ul>
+    <div class="plan main"><div class="ph"><h3 style="margin:0">Thuê theo ngày</h3><span class="badge nodot">Phổ biến</span></div>
+      <p class="muted" style="margin:0">Từ 1 đến 13 ngày, giá niêm yết</p>
+      <div class="big">${fmt(base)}<small class="muted" style="font-size:16px;font-weight:400">/ngày</small></div>
+      <ul><li>Thuê linh hoạt theo từng ngày</li><li>Đổi máy cùng loại nếu lỗi</li><li>Giao tận nơi ${fmt(50000)}</li><li>Hoàn 100% cọc khi máy nguyên vẹn</li></ul>
       <a class="btn" href="#/products">Chọn thiết bị</a></div>
     <div class="side-plans">
-      <div class="plan"><div><h3 style="margin:0">Thuê theo ngày</h3><p class="muted" style="margin:2px 0 0;font-size:14px">1 đến 6 ngày, giá niêm yết</p><div class="mid">${fmt(base)}<small class="muted" style="font-size:14px;font-weight:400">/ngày</small></div></div><a class="btn sm ghost" href="#/products">Chọn</a></div>
       <div class="plan"><div><h3 style="margin:0">Gói dự án</h3><p class="muted" style="margin:2px 0 0;font-size:14px">Từ 14 ngày, giảm 25% giá thuê</p><div class="mid">${fmt(plan(0,.25))}<small class="muted" style="font-size:14px;font-weight:400">/ngày</small></div></div><a class="btn sm ghost" href="#/products">Chọn</a></div>
-      <p class="muted" style="margin:0;font-size:13px">Mức giảm của gói tuần và gói dự án là đề xuất, chưa áp dụng tự động khi thanh toán.</p>
+      <p class="muted" style="margin:0;font-size:13px">Mức giảm của gói dự án là đề xuất, chưa áp dụng tự động khi thanh toán.</p>
     </div>
   </div>
 </div></section>
