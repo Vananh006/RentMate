@@ -31,14 +31,14 @@ try {
   r = await call('GET', 'products?q=sony');
   ok(r.s === 200 && r.j.length === 2, 'tìm "sony" ra 2 sản phẩm', r);
   r = await call('GET', 'products?id=1&start=2027-01-10&end=2027-01-15');
-  ok(r.j.available === 4 && r.j.units === undefined && r.j.days === 5 && r.j.rentalFee === 2250000, 'A7 IV: còn 4 máy, 5 ngày, 2.250.000đ', r.j);
+  ok(r.j.available === 4 && r.j.units === undefined && r.j.days === 5 && r.j.rentalFee === 1750000, 'A7 IV: còn 4 máy, 5 ngày, 1.750.000đ', r.j);
 
   r = await call('POST', 'orders', { items: [{ productId: 1, qty: 5, start: '2027-01-10', end: '2027-01-15' }] }, cus);
   ok(r.s === 409, 'không cho đặt quá số máy trống', r);
   r = await call('POST', 'orders', { items: [{ productId: 1, qty: 1, start: '2027-01-10', end: '2027-01-15' }] });
   ok(r.s === 401, 'chưa đăng nhập không đặt được', r);
   r = await call('POST', 'orders', { items: [{ productId: 1, qty: 4, start: '2027-01-10', end: '2027-01-15' }, { productId: 5, qty: 1, start: '2027-01-10', end: '2027-01-13' }], deliveryMethod: 'DELIVERY', deliveryAddress: '1 Lê Lợi' }, cus);
-  ok(r.s === 200 && Number(r.j.total_amount) === 4 * 2250000 + 450000 + 50000 && Number(r.j.deposit_amount) === 34000000, 'tạo đơn: thuê 9.450.000 + ship 50.000, cọc 34.000.000', r.j);
+  ok(r.s === 200 && Number(r.j.total_amount) === 4 * 1750000 + 3 * 260000 + 50000 && Number(r.j.deposit_amount) === 37000000, 'tạo đơn: thuê 7.780.000 + ship 50.000, cọc 37.000.000', r.j);
   const oid = r.j.rental_order_id;
   r = await call('GET', 'products?id=1&start=2027-01-12&end=2027-01-20');
   ok(r.j.available === 0, 'đặt xong thì A7 IV hết máy trong khoảng trùng', r.j);
@@ -52,7 +52,7 @@ try {
   r = await call('PATCH', 'orders?id=' + oid, { status: 'CONFIRMED' }, cus);
   ok(r.s === 409 || r.s === 403, 'khách không tự xác nhận đơn', r);
   r = await call('POST', 'payments', { orderId: oid, method: 'VNPAY' }, cus);
-  ok(r.s === 200 && Number(r.j.amount) === 43500000, 'tạo thanh toán 43.500.000', r.j);
+  ok(r.s === 200 && Number(r.j.amount) === 44830000, 'tạo thanh toán 44.830.000', r.j);
   const pid = r.j.payment_id;
   r = await call('PATCH', 'payments?id=' + pid, { status: 'SUCCESS' }, cus);
   ok(r.s === 200 && r.j.paid_at && r.j.transaction_code, 'thanh toán thành công (mock)', r.j);
@@ -90,7 +90,7 @@ try {
   const r2 = await call('POST', 'payments', { orderId: r.j.rental_order_id, method: 'MOMO' }, cus);
   ok(r2.s === 409, 'quá 15 phút không thanh toán được', r2);
   r = await call('GET', 'products?id=4&start=2027-02-01&end=2027-02-03');
-  ok(r.j.available === 2, 'hết giữ chỗ thì máy được trả lại', r.j);
+  ok(r.j.available === 3, 'hết giữ chỗ thì máy được trả lại', r.j);
   r = await call('GET', 'orders', null, 'abc.def');
   ok(r.s === 401, 'token giả bị từ chối', r);
 } finally {

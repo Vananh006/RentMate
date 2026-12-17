@@ -9,6 +9,11 @@ const port = process.env.PORT || 3000;
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const name = url.pathname.match(/^\/api\/([a-z]+)\/?$/)?.[1];
+  const img = url.pathname.match(/^\/img\/([\w-]+\.webp)$/)?.[1];
+  if (img && fs.existsSync(new URL(`./img/${img}`, import.meta.url))) {
+    res.setHeader('Content-Type', 'image/webp');
+    return res.end(fs.readFileSync(new URL(`./img/${img}`, import.meta.url)));
+  }
   if (!name) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.end(fs.readFileSync(new URL('./index.html', import.meta.url)));
