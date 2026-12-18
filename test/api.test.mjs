@@ -38,7 +38,7 @@ try {
   r = await call('POST', 'orders', { items: [{ productId: 1, qty: 1, start: '2027-01-10', end: '2027-01-15' }] });
   ok(r.s === 401, 'chưa đăng nhập không đặt được', r);
   r = await call('POST', 'orders', { items: [{ productId: 1, qty: 4, start: '2027-01-10', end: '2027-01-15' }, { productId: 5, qty: 1, start: '2027-01-10', end: '2027-01-13' }], deliveryMethod: 'DELIVERY', deliveryAddress: '1 Lê Lợi' }, cus);
-  ok(r.s === 200 && Number(r.j.total_amount) === 4 * 1750000 + 3 * 260000 + 50000 && Number(r.j.deposit_amount) === 37000000, 'tạo đơn: thuê 7.780.000 + ship 50.000, cọc 37.000.000', r.j);
+  ok(r.s === 200 && Number(r.j.total_amount) === 4 * 1750000 + 3 * 260000 + 50000 && Number(r.j.deposit_amount) === 4 * 22750000 + 23900000, 'tạo đơn: thuê 7.780.000 + ship 50.000, cọc 114.900.000', r.j);
   const oid = r.j.rental_order_id;
   r = await call('GET', 'products?id=1&start=2027-01-12&end=2027-01-20');
   ok(r.j.available === 0, 'đặt xong thì A7 IV hết máy trong khoảng trùng', r.j);
@@ -52,7 +52,7 @@ try {
   r = await call('PATCH', 'orders?id=' + oid, { status: 'CONFIRMED' }, cus);
   ok(r.s === 409 || r.s === 403, 'khách không tự xác nhận đơn', r);
   r = await call('POST', 'payments', { orderId: oid, method: 'VNPAY' }, cus);
-  ok(r.s === 200 && Number(r.j.amount) === 44830000, 'tạo thanh toán 44.830.000', r.j);
+  ok(r.s === 200 && Number(r.j.amount) === 7830000 + 114900000, 'tạo thanh toán 122.730.000', r.j);
   const pid = r.j.payment_id;
   r = await call('PATCH', 'payments?id=' + pid, { status: 'SUCCESS' }, cus);
   ok(r.s === 200 && r.j.paid_at && r.j.transaction_code, 'thanh toán thành công (mock)', r.j);

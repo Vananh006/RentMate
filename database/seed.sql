@@ -7,24 +7,24 @@ INSERT INTO users (full_name, email, phone, password_hash, role) VALUES
 
 -- category = mã danh mục trên web; description = cấu hình chi tiết (các ý ngăn cách bằng "; ")
 INSERT INTO products (product_name, category, brand, description, daily_price, deposit_amount) VALUES
-  ('Sony Alpha 7 IV', 'Camera', 'Sony', 'Cảm biến full-frame Exmor R CMOS 33MP; bộ xử lý BIONZ XR; chống rung 5 trục; quay 4K 60p; ngàm Sony E', 350000, 8000000),
-  ('Canon EOS R6 Mark II', 'Camera', 'Canon', 'Cảm biến full-frame CMOS 24.2MP; bộ xử lý DIGIC X; Dual Pixel CMOS AF II; chống rung thân máy; quay 4K 60p; ngàm Canon RF', 420000, 10000000),
-  ('Fujifilm X-T5', 'Camera', 'Fujifilm', 'Cảm biến APS-C X-Trans CMOS 5 HR 40.2MP; bộ xử lý X-Processor 5; chống rung 5 trục IBIS; quay video 6.2K; ngàm Fujifilm X', 320000, 7000000),
-  ('Sony FE 24-70mm F2.8 GM II', 'Lens', 'Sony', 'Ống kính zoom tiêu chuẩn full-frame; tiêu cự 24–70mm; khẩu độ tối đa F2.8 cố định; ngàm Sony E; lấy nét tuyến tính XD; filter 82mm', 280000, 5000000),
-  ('Canon RF 24-70mm F2.8 L IS USM', 'Lens', 'Canon', 'Ống kính zoom full-frame; tiêu cự 24–70mm; khẩu độ F2.8 cố định; chống rung quang học; ngàm Canon RF; filter 82mm', 260000, 5000000),
-  ('Sigma 18-50mm F2.8 DC DN Contemporary', 'Lens', 'Sigma', 'Ống kính zoom APS-C; tiêu cự 18–50mm; khẩu độ F2.8 cố định; ngàm Sony E trong cấu hình mock data; filter 55mm; trọng lượng khoảng 290g', 180000, 2500000),
-  ('DJI Mini 4 Pro', 'Drone', 'DJI', 'Trọng lượng dưới 249g; cảm biến 1/1.3-inch CMOS 48MP; quay 4K/60fps HDR; cảm biến tránh chướng ngại vật đa hướng; thời gian bay tối đa khoảng 34 phút với pin tiêu chuẩn', 450000, 8000000),
-  ('DJI Mavic 3 Pro', 'Drone', 'DJI', 'Hệ thống 3 camera; camera Hasselblad 4/3 CMOS 20MP; camera tele trung 70mm và tele 166mm; quay video đến 5.1K; gimbal chống rung 3 trục', 900000, 15000000),
-  ('DJI Air 3S', 'Drone', 'DJI', 'Camera chính 1-inch CMOS 50MP; camera tele trung 1/1.3-inch CMOS 48MP; quay 4K/60fps HDR; cảm biến tránh chướng ngại vật đa hướng; thời gian bay tối đa công bố khoảng 45 phút', 700000, 12000000),
-  ('RØDE Wireless PRO', 'Audio', 'RØDE', 'Bộ micro không dây 2 bộ phát + 1 bộ thu; ghi âm nội bộ 32-bit float; hỗ trợ timecode; truyền dẫn 2.4GHz; phù hợp phỏng vấn và quay video', 250000, 3000000),
-  ('DJI Mic 2 (2 TX + 1 RX)', 'Audio', 'DJI', 'Bộ micro không dây gồm 2 transmitter, 1 receiver và hộp sạc; ghi âm nội bộ 32-bit float; chống ồn thông minh; phạm vi truyền dẫn công bố đến 250m; thời lượng sử dụng kết hợp hộp sạc đến 18 giờ', 180000, 2500000),
-  ('Zoom H6essential', 'Audio', 'Zoom', 'Máy ghi âm cầm tay 6 track; ghi âm 32-bit float; 4 ngõ vào XLR/TRS combo; capsule XY tháo rời; màn hình màu; phù hợp thu âm hiện trường và podcast', 220000, 3500000),
-  ('Godox SL60IIBi', 'Lighting', 'Godox', 'Đèn LED COB công suất khoảng 75W; nhiệt độ màu 2800K–6500K; điều chỉnh độ sáng 0–100%; hỗ trợ điều khiển qua ứng dụng; ngàm phụ kiện kiểu Bowens', 140000, 1800000),
-  ('amaran 100d S', 'Lighting', 'amaran', 'Đèn LED COB daylight công suất 100W; nhiệt độ màu khoảng 5600K; ngàm Bowens; điều khiển qua Sidus Link; phù hợp quay video và setup studio nhỏ', 170000, 2200000),
-  ('Nanlite Forza 60B II', 'Lighting', 'Nanlite', 'Đèn LED COB bi-color công suất khoảng 72W; nhiệt độ màu 2700K–6500K; CRI khoảng 96 và TLCI khoảng 97; hỗ trợ điều khiển không dây; ngàm phụ kiện qua adapter', 190000, 2500000),
-  ('DJI RS 4 Mini', 'Accessories', 'DJI', 'Gimbal chống rung 3 trục; tải trọng thử nghiệm tối đa khoảng 2kg; hỗ trợ quay dọc native; khóa trục tự động; phù hợp máy ảnh mirrorless và setup gọn nhẹ', 220000, 3000000),
-  ('SanDisk Extreme PRO SDXC 256GB UHS-I', 'Accessories', 'SanDisk', 'Thẻ nhớ SDXC dung lượng 256GB; chuẩn UHS-I; U3/V30/Class 10; tốc độ đọc công bố đến 200MB/s tùy phiên bản; phù hợp ghi video 4K theo yêu cầu bitrate', 50000, 400000),
-  ('Lowepro ProTactic BP 350 AW II', 'Accessories', 'Lowepro', 'Ba lô máy ảnh dung tích khoảng 16L; nhiều lối lấy thiết bị; ngăn chia linh hoạt; có đai gắn tripod và áo che mưa All Weather Cover; phù hợp camera và lens', 90000, 1000000);
+  ('Sony Alpha 7 IV', 'Camera', 'Sony', 'Cảm biến full-frame Exmor R CMOS 33MP; bộ xử lý BIONZ XR; chống rung 5 trục; quay 4K 60p; ngàm Sony E', 350000, 22750000),
+  ('Canon EOS R6 Mark II', 'Camera', 'Canon', 'Cảm biến full-frame CMOS 24.2MP; bộ xử lý DIGIC X; Dual Pixel CMOS AF II; chống rung thân máy; quay 4K 60p; ngàm Canon RF', 420000, 19050000),
+  ('Fujifilm X-T5', 'Camera', 'Fujifilm', 'Cảm biến APS-C X-Trans CMOS 5 HR 40.2MP; bộ xử lý X-Processor 5; chống rung 5 trục IBIS; quay video 6.2K; ngàm Fujifilm X', 320000, 20245000),
+  ('Sony FE 24-70mm F2.8 GM II', 'Lens', 'Sony', 'Ống kính zoom tiêu chuẩn full-frame; tiêu cự 24–70mm; khẩu độ tối đa F2.8 cố định; ngàm Sony E; lấy nét tuyến tính XD; filter 82mm', 280000, 18995000),
+  ('Canon RF 24-70mm F2.8 L IS USM', 'Lens', 'Canon', 'Ống kính zoom full-frame; tiêu cự 24–70mm; khẩu độ F2.8 cố định; chống rung quang học; ngàm Canon RF; filter 82mm', 260000, 23900000),
+  ('Sigma 18-50mm F2.8 DC DN Contemporary', 'Lens', 'Sigma', 'Ống kính zoom APS-C; tiêu cự 18–50mm; khẩu độ F2.8 cố định; ngàm Sony E trong cấu hình mock data; filter 55mm; trọng lượng khoảng 290g', 180000, 6547500),
+  ('DJI Mini 4 Pro', 'Drone', 'DJI', 'Trọng lượng dưới 249g; cảm biến 1/1.3-inch CMOS 48MP; quay 4K/60fps HDR; cảm biến tránh chướng ngại vật đa hướng; thời gian bay tối đa khoảng 34 phút với pin tiêu chuẩn', 450000, 10060000),
+  ('DJI Mavic 3 Pro', 'Drone', 'DJI', 'Hệ thống 3 camera; camera Hasselblad 4/3 CMOS 20MP; camera tele trung 70mm và tele 166mm; quay video đến 5.1K; gimbal chống rung 3 trục', 900000, 29140000),
+  ('DJI Air 3S', 'Drone', 'DJI', 'Camera chính 1-inch CMOS 50MP; camera tele trung 1/1.3-inch CMOS 48MP; quay 4K/60fps HDR; cảm biến tránh chướng ngại vật đa hướng; thời gian bay tối đa công bố khoảng 45 phút', 700000, 17795000),
+  ('RØDE Wireless PRO', 'Audio', 'RØDE', 'Bộ micro không dây 2 bộ phát + 1 bộ thu; ghi âm nội bộ 32-bit float; hỗ trợ timecode; truyền dẫn 2.4GHz; phù hợp phỏng vấn và quay video', 250000, 4895000),
+  ('DJI Mic 2 (2 TX + 1 RX)', 'Audio', 'DJI', 'Bộ micro không dây gồm 2 transmitter, 1 receiver và hộp sạc; ghi âm nội bộ 32-bit float; chống ồn thông minh; phạm vi truyền dẫn công bố đến 250m; thời lượng sử dụng kết hợp hộp sạc đến 18 giờ', 180000, 3095000),
+  ('Zoom H6essential', 'Audio', 'Zoom', 'Máy ghi âm cầm tay 6 track; ghi âm 32-bit float; 4 ngõ vào XLR/TRS combo; capsule XY tháo rời; màn hình màu; phù hợp thu âm hiện trường và podcast', 220000, 5465000),
+  ('Godox SL60IIBi', 'Lighting', 'Godox', 'Đèn LED COB công suất khoảng 75W; nhiệt độ màu 2800K–6500K; điều chỉnh độ sáng 0–100%; hỗ trợ điều khiển qua ứng dụng; ngàm phụ kiện kiểu Bowens', 140000, 1420000),
+  ('amaran 100d S', 'Lighting', 'amaran', 'Đèn LED COB daylight công suất 100W; nhiệt độ màu khoảng 5600K; ngàm Bowens; điều khiển qua Sidus Link; phù hợp quay video và setup studio nhỏ', 170000, 2350000),
+  ('Nanlite Forza 60B II', 'Lighting', 'Nanlite', 'Đèn LED COB bi-color công suất khoảng 72W; nhiệt độ màu 2700K–6500K; CRI khoảng 96 và TLCI khoảng 97; hỗ trợ điều khiển không dây; ngàm phụ kiện qua adapter', 190000, 3245000),
+  ('DJI RS 4 Mini', 'Accessories', 'DJI', 'Gimbal chống rung 3 trục; tải trọng thử nghiệm tối đa khoảng 2kg; hỗ trợ quay dọc native; khóa trục tự động; phù hợp máy ảnh mirrorless và setup gọn nhẹ', 220000, 2930000),
+  ('SanDisk Extreme PRO SDXC 256GB UHS-I', 'Accessories', 'SanDisk', 'Thẻ nhớ SDXC dung lượng 256GB; chuẩn UHS-I; U3/V30/Class 10; tốc độ đọc công bố đến 200MB/s tùy phiên bản; phù hợp ghi video 4K theo yêu cầu bitrate', 50000, 1245000),
+  ('Lowepro ProTactic BP 350 AW II', 'Accessories', 'Lowepro', 'Ba lô máy ảnh dung tích khoảng 16L; nhiều lối lấy thiết bị; ngăn chia linh hoạt; có đai gắn tripod và áo che mưa All Weather Cover; phù hợp camera và lens', 90000, 2855000);
 
 -- Mỗi sản phẩm vài máy; máy cuối của Sony A7 IV đang bảo trì
 INSERT INTO assets (product_id, serial_number, condition_status, availability_status) VALUES
