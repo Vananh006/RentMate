@@ -78,11 +78,15 @@ try {
   for (const [k, a] of [[1, 2], [2, 3], [3, 4]]) await call('PATCH', 'orders?id=' + oid, { detailId: d[k].rental_detail_id, assetId: a }, staff);
   const rode = (await call('GET', 'orders?id=' + oid, null, staff)).j.details.find(x => x.product_id === 5);
   await call('PATCH', 'orders?id=' + oid, { detailId: rode.rental_detail_id, assetId: 13 }, staff);
-  for (const s of ['PREPARING', 'DELIVERED', 'RENTING']) r = await call('PATCH', 'orders?id=' + oid, { status: s }, staff);
-  ok(r.j.status === 'RENTING', 'đơn đi tới Đang thuê', r);
-  ok((await db.query(`SELECT availability_status s FROM assets WHERE asset_id=1`)).rows[0].s === 'RENTED', 'máy chuyển sang RENTED');
+  await call('PATCH', 'orders?id=' + oid, { status: 'PREPARING' }, staff);
   r = await call('PATCH', 'orders?id=' + oid, { status: 'COMPLETED' }, staff);
   ok(r.s === 409, 'không nhảy cóc trạng thái', r);
+  r = await call('PATCH', 'orders?id=' + oid, { status: 'RENTING' }, staff);
+  ok(r.j.status === 'RENTING', 'đơn chuyển sang Đã bàn giao', r);
+  ok((await db.query(`SELECT availability_status s FROM assets WHERE asset_id=1`)).rows[0].s === 'RENTED', 'máy chuyển sang RENTED');
+  r = await call('PATCH', 'orders?id=' + oid, { status: 'COMPLETED' }, staff);
+  ok(r.j.status === 'COMPLETED', 'nhận lại máy: đơn Hoàn thành', r);
+  ok((await db.query(`SELECT availability_status s FROM assets WHERE asset_id=1`)).rows[0].s === 'AVAILABLE', 'máy trống lại sau khi hoàn thành');
 
   // giữ chỗ hết hạn
   r = await call('POST', 'orders', { items: [{ productId: 4, qty: 1, start: '2027-02-01', end: '2027-02-03' }] }, cus);

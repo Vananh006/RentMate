@@ -367,11 +367,11 @@ const ORDERS = LS.get('orders', [
   {id:'RM-00127',owner:null,name:'Hồ Linh',phone:'0944444444',email:'linh@example.com',method:'store',from:'2026-12-14',to:'2026-12-16',items:[{id:'rodego',qty:2,price:150000,deposit:2000000}],ship:0,status:'PENDING_PAYMENT'},
 ]);
 const saveOrders = () => LS.set('orders', ORDERS);
-const OST = {PENDING_PAYMENT:['reserved','Chờ thanh toán'],CONFIRMED:['assigned','Đã xác nhận'],ASSIGNED:['assigned','Đã gán thiết bị'],RENTED:['rented','Đang thuê'],RETURNED:['returned','Đã trả – chờ đối soát'],COMPLETED:['available','Hoàn tất'],CANCELLED:['retired','Đã hủy'],
-  PAID:['assigned','Đã thanh toán'],PREPARING:['assigned','Đang chuẩn bị'],DELIVERED:['rented','Đã giao'],RENTING:['rented','Đang thuê']};
-const STEP = {CONFIRMED:0,PAID:0,ASSIGNED:1,PREPARING:1,RENTED:2,DELIVERED:2,RENTING:2,RETURNED:3,COMPLETED:4};
+const OST = {PENDING_PAYMENT:['reserved','Chờ thanh toán'],CONFIRMED:['assigned','Đã xác nhận'],ASSIGNED:['assigned','Đã gán thiết bị'],RENTED:['rented','Đã bàn giao'],RETURNED:['returned','Đã trả – chờ đối soát'],COMPLETED:['available','Hoàn thành'],CANCELLED:['retired','Đã hủy'],
+  PAID:['assigned','Đã thanh toán'],PREPARING:['assigned','Đang chuẩn bị'],DELIVERED:['rented','Đã giao'],RENTING:['rented','Đã bàn giao']};
+const STEP = {CONFIRMED:0,PAID:0,ASSIGNED:1,PREPARING:1,RENTED:2,DELIVERED:2,RENTING:2,RETURNED:2,COMPLETED:3};
 const obadge = s => `<span class="badge b-${OST[s][0]}">${OST[s][1]}</span>`;
-const ORDER_STEPS = [['Đặt thuê & thanh toán','CONFIRMED'],['Gán thiết bị','ASSIGNED'],['Nhận thiết bị','RENTED'],['Trả thiết bị','RETURNED'],['Đối soát & hoàn cọc','COMPLETED']];
+const ORDER_STEPS = [['Đặt thuê & thanh toán','CONFIRMED'],['Chuẩn bị thiết bị','ASSIGNED'],['Đã bàn giao','RENTED'],['Hoàn thành','COMPLETED']];
 const odays = o => Math.round((new Date(o.to)-new Date(o.from))/DAY);
 const ototal = o => { const d = odays(o), rent = o.items.reduce((a,i)=>a+i.price*d*i.qty,0), dep = o.items.reduce((a,i)=>a+i.deposit*i.qty,0); return {d, rent, dep, total: rent+dep+(o.ship||0)}; };
 const oitems = o => o.items.map(i=>`${byId(i.id)?.name||i.id} × ${i.qty}`).join(', ');
@@ -897,15 +897,15 @@ pages.admin = () => {
 };
 const NEXT_ACT = {CONFIRMED:['admin/assign','Gán thiết bị'],ASSIGNED:['admin/pre','Kiểm tra trước giao'],RENTED:['admin/return','Nhận trả'],RETURNED:['admin/settlement','Đối soát']};
 pages['admin/orders'] = q => { const st = q.get('st')||'', list = ORDERS.filter(o=>!st||o.status===st);
-  return dash('admin/orders', `<div class="ph"><h1>Danh sách đơn thuê</h1><select style="width:auto" onchange="location.hash='#/admin/orders'+(this.value?'?st='+this.value:'')"><option value="">Tất cả trạng thái</option>${Object.entries(OST).map(([k,v])=>`<option value="${k}" ${k===st?'selected':''}>${v[1]}</option>`).join('')}</select></div>
+  return dash('admin/orders', `<div class="ph"><h1>Danh sách đơn thuê</h1><select style="width:auto" onchange="location.hash='#/admin/orders'+(this.value?'?st='+this.value:'')"><option value="">Tất cả trạng thái</option>${(API?["PENDING_PAYMENT","PAID","CONFIRMED","PREPARING","RENTING","COMPLETED","CANCELLED"]:["PENDING_PAYMENT","CONFIRMED","ASSIGNED","RENTED","RETURNED","COMPLETED","CANCELLED"]).map(k=>[k,OST[k]]).map(([k,v])=>`<option value="${k}" ${k===st?'selected':''}>${v[1]}</option>`).join('')}</select></div>
   <div class="tbl"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Thiết bị</th><th>Thời gian</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr>
   ${list.map(o=>`<tr><td><a href="#/order/${o.id}"><b>${o.id}</b></a></td><td>${esc(o.name)}<br><small class="muted">${esc(o.phone)}</small></td><td>${esc(oitems(o))}</td><td>${vn(o.from)} → ${vn(o.to)}</td><td>${fmt(ototal(o).total)}</td><td>${obadge(o.status)}</td>
    <td>${API ? apiActs(o) : NEXT_ACT[o.status]?`<a class="btn sm ghost" href="#/${NEXT_ACT[o.status][0]}">${NEXT_ACT[o.status][1]}</a>`:''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Không có đơn.</td></tr>'}</table></div>`); };
 
 // Thao tác đơn ở chế độ API: mỗi trạng thái một bước tiếp theo
-const FLOW = {PAID:['CONFIRMED','Xác nhận'],PREPARING:['DELIVERED','Đã giao'],DELIVERED:['RENTING','Khách đã nhận'],RENTING:['RETURNED','Nhận trả'],RETURNED:['COMPLETED','Hoàn tất']};
+const FLOW = {PAID:['CONFIRMED','Xác nhận'],PREPARING:['RENTING','Đã bàn giao'],RENTING:['COMPLETED','Hoàn thành']};
 const apiActs = o => (['PAID','CONFIRMED'].includes(o.status) ? `<a class="btn sm ghost" href="#/admin/assign/${o.id}">Gán thiết bị</a> ` : '')
-  + (FLOW[o.status] ? `<button class="btn sm" onclick="orderSet(${o.dbId},'${FLOW[o.status][0]}')">${FLOW[o.status][1]}</button> ` : '')
+  + (FLOW[o.status] ? `<button class="btn sm" onclick="${o.status==='RENTING'?`confirm('Đã nhận lại đủ thiết bị của đơn ${o.id}? Máy sẽ trống lại cho khách khác.') && `:''}orderSet(${o.dbId},'${FLOW[o.status][0]}')">${FLOW[o.status][1]}</button> ` : '')
   + (['PAID','CONFIRMED'].includes(o.status) ? `<button class="btn sm ghost" onclick="confirm('Huỷ đơn ${o.id}?') && orderSet(${o.dbId},'CANCELLED')">Huỷ</button>` : '');
 async function orderSet(id, st){ try{ await api('orders?id='+id, {method:'PATCH', body:{status:st}}); route(); }catch(e){ alert(e.message); } }
 // Gán thiết bị thật: mỗi dòng đơn chọn một máy, mặc định máy ít lượt thuê nhất

@@ -1,22 +1,22 @@
 // GET   /api/orders               → đơn của tôi (nhân viên: tất cả, lọc ?status=)
 // GET   /api/orders?id=           → chi tiết đơn + thiết bị + thanh toán
 // POST  /api/orders               → tạo đơn { items:[{productId, qty, start, end}], deliveryMethod, deliveryAddress, note }
-// PATCH /api/orders?id=           → { status } đổi trạng thái  |  { detailId, assetId } gán thiết bị (nhân viên)
+// PATCH /api/orders?id=           → { status } đổi trạng thái (… → PREPARING → RENTING "Đã bàn giao" → COMPLETED "Hoàn thành")  |  { detailId, assetId } gán thiết bị (nhân viên)
 import { q, tx } from '../lib/db.js';
 import { handler, fail, auth, isStaff } from '../lib/http.js';
 import { rentalDays } from './products.js';
 
 const SHIP_FEE = 50000;   // phí giao tận nơi, cộng vào total_amount
 
-// Luồng trạng thái hợp lệ của đơn
+// Luồng trạng thái hợp lệ của đơn.
+// RENTING = Đã bàn giao (khách đã cầm máy), COMPLETED = Hoàn thành (đã nhận lại máy).
+// DELIVERED và RETURNED vẫn còn trong kiểu enum nhưng không dùng nữa.
 const NEXT = {
   PENDING_PAYMENT: ['PAID', 'CANCELLED'],
   PAID: ['CONFIRMED', 'CANCELLED'],
   CONFIRMED: ['PREPARING', 'CANCELLED'],
-  PREPARING: ['DELIVERED'],
-  DELIVERED: ['RENTING'],
-  RENTING: ['RETURNED'],
-  RETURNED: ['COMPLETED'],
+  PREPARING: ['RENTING'],
+  RENTING: ['COMPLETED'],
 };
 
 async function loadOrder(run, id, user) {
@@ -121,7 +121,7 @@ export default handler({
       }
 
       // Đồng bộ trạng thái dòng đơn và thiết bị
-      const sync = { CANCELLED: ['CANCELLED', 'AVAILABLE'], RENTING: ['RENTING', 'RENTED'], RETURNED: ['RETURNED', 'AVAILABLE'] }[status];
+      const sync = { CANCELLED: ['CANCELLED', 'AVAILABLE'], RENTING: ['RENTING', 'RENTED'], COMPLETED: ['RETURNED', 'AVAILABLE'] }[status];
       if (sync) {
         await run('UPDATE rental_order_details SET status = $2 WHERE rental_order_id = $1', [o.rental_order_id, sync[0]]);
         await run(`UPDATE assets SET availability_status = $2, updated_at = now()
