@@ -169,6 +169,12 @@ a:hover .pic img{transform:scale(1.03)}
 .stepper{display:flex;gap:8px;margin:24px 0}.stepper div{flex:1;padding:10px;border-radius:var(--pill);background:var(--bg);border:1px solid var(--border);font-size:14px;text-align:center;color:var(--muted)}
 .stepper .on{background:var(--blue);color:var(--on-blue);border-color:var(--blue)}.stepper .done{background:var(--tint);color:#1d3fbf;border-color:var(--tint)}
 @media(max-width:600px){.stepper{flex-direction:column}}
+.idc{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 16px}
+.idbox{position:relative;aspect-ratio:1.58;border:1.5px dashed #c9c8c7;border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;background:var(--alt) center/cover no-repeat;text-align:center;padding:8px}
+.idbox input{position:absolute;inset:0;opacity:0;cursor:pointer}.idbox:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.idbox span{font-weight:500}.idbox small{color:var(--muted);font-size:13px}
+.idbox.has{border:2px solid var(--blue)}.idbox.has span,.idbox.has small{display:none}
+.idc img{width:100%;border-radius:var(--r);border:1px solid var(--border)}
 .spinner{width:48px;height:48px;border:4px solid var(--tint);border-top-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spinner{animation-duration:3s}*{scroll-behavior:auto!important}}
@@ -247,7 +253,7 @@ function toOrder(o){
   return {id:oid(o.rental_order_id), dbId:o.rental_order_id, owner:o.email, email:o.email, name:o.full_name, phone:o.phone,
     method:o.delivery_method==='DELIVERY'?'ship':'store', addr:o.delivery_address, from:ds[0]?.start.slice(0,10), to:ds[0]?.end.slice(0,10),
     items, ship:+o.total_amount - ds.reduce((a,d)=>a + +d.subtotal, 0), status:o.status, details:ds,
-    paidAt:o.paid_at && new Date(o.paid_at).toLocaleString('vi-VN')};
+    paidAt:o.paid_at && new Date(o.paid_at).toLocaleString('vi-VN'), idCardAt:o.id_card_at};
 }
 async function loadOrders(){ ORDERS.splice(0, ORDERS.length, ...(ME?.token ? (await api('orders')).map(toOrder) : [])); }
 async function fetchAvail(id, from, to){ return AV[`${id}|${from}|${to}`] = (await api(`products?id=${id}&start=${from}&end=${to}`)).available; }
@@ -748,12 +754,15 @@ async function runProcessing(){
 // ---------- FR-004: Thanh toán (Pending / Success / Failed / Timeout) ----------
 let payTimer;
 pages.payment = () => needCart() || (!S.order ? shell('<div class="wrap" style="padding:48px 16px"><h1>Chưa có phiên thanh toán</h1><a class="btn" href="#/cart">Về giỏ thuê</a></div>') : (() => { const c = costs();
-  clearInterval(payTimer); payTimer = setInterval(tick, 1000); setTimeout(tick);
+  clearInterval(payTimer); payTimer = setInterval(tick, 1000); setTimeout(tick); delete IDC.front; delete IDC.back;
   return shell(`<div class="wrap">${stepper(3)}<div class="split">
   <div class="card"><div class="ph" style="margin-bottom:8px"><h1 style="margin:0">Thanh toán</h1><span id="pst">${pbadge('PENDING')}</span></div>
     <div class="note" style="margin-bottom:16px">⏳ Giữ chỗ tạm còn <b id="cd">15:00</b>. Hết thời gian, giữ chỗ sẽ tự giải phóng.</div>
     <h3>Chọn phương thức</h3>
     ${['💳 Thẻ ATM / Visa / Mastercard','📱 Ví điện tử (MoMo, ZaloPay)','🏦 Chuyển khoản QR (ghi mã đơn trong nội dung)'].map((t,k)=>`<label class="card" style="display:flex;gap:10px;margin-bottom:10px;padding:14px;cursor:pointer"><input type="radio" name="pm" value="${['VNPAY','MOMO','BANK_TRANSFER'][k]}" ${k?'':'checked'}>${t}</label>`).join('')}
+    <h3 style="margin-top:24px">Xác minh danh tính</h3>
+    <p class="muted" style="font-size:14px;margin-top:-4px">Thiết bị có giá trị lớn nên RentMate cần ảnh CCCD (căn cước) của người thuê. Ảnh chỉ nhân viên RentMate xem để đối chiếu khi giao thiết bị.</p>
+    <div class="idc">${[['front','Mặt trước'],['back','Mặt sau']].map(([k,t])=>`<label class="idbox" id="idb-${k}"><input type="file" accept="image/*" aria-label="Ảnh CCCD ${t.toLowerCase()}" onchange="idPick('${k}',this)"><span>${t} CCCD</span><small>Bấm để chụp hoặc chọn ảnh</small></label>`).join('')}</div>
     <p class="muted" style="font-size:14px">🔒 Bạn sẽ được chuyển sang cổng thanh toán an toàn.</p>
     <div id="pr"></div><div id="pbtn" style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" onclick="pay('ok')">Thanh toán ${fmt(c.total)}</button>
      <button class="btn ghost" onclick="pay('fail')">Mô phỏng thất bại</button><button class="btn ghost" onclick="expire()">Mô phỏng hết thời gian</button></div></div>
@@ -767,14 +776,35 @@ function tick(){
   el.textContent = `${String(Math.floor(left/6e4)).padStart(2,'0')}:${String(Math.floor(left/1e3)%60).padStart(2,'0')}`;
   if(!left) expire();
 }
+// Ảnh CCCD: nén thành JPEG tối đa 1600px ngay trên trình duyệt để gửi nhẹ
+const IDC = {};
+async function shrink(file){
+  const b = await createImageBitmap(file), k = Math.min(1, 1600/Math.max(b.width, b.height));
+  const c = Object.assign(document.createElement('canvas'), {width:Math.round(b.width*k), height:Math.round(b.height*k)});
+  c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+  for(const qy of [.85,.7,.55]){ const u = c.toDataURL('image/jpeg', qy); if(u.length <= 1400000) return u; }
+  throw new Error('Ảnh quá lớn');
+}
+async function idPick(k, inp){
+  if(!inp.files[0]) return;
+  try{ IDC[k] = await shrink(inp.files[0]); const box = document.getElementById('idb-'+k); box.style.backgroundImage = `url(${IDC[k]})`; box.classList.add('has'); document.getElementById('pr').innerHTML = ''; }
+  catch(e){ delete IDC[k]; alert('Không đọc được ảnh này, vui lòng chụp lại hoặc chọn ảnh JPG/PNG.'); }
+}
+async function showIdCard(id){
+  const el = document.getElementById('idv'); el.innerHTML = '<p class="muted">Đang tải ảnh…</p>';
+  try{ const c = await api('orders?id='+id+'&idcard=1'); el.innerHTML = `<div class="idc" style="margin:0"><img src="${c.front_image}" alt="CCCD mặt trước"><img src="${c.back_image}" alt="CCCD mặt sau"></div>`; }
+  catch(e){ el.innerHTML = `<div class="alert err">${esc(e.message)}</div>`; }
+}
 function pay(r){
   const el = document.getElementById('pr'), btn = document.getElementById('pbtn');
+  if(!IDC.front || !IDC.back) return el.innerHTML = '<div class="alert err">Vui lòng chụp ảnh CCCD <b>mặt trước</b> và <b>mặt sau</b> trước khi thanh toán.</div>';
   document.getElementById('pst').innerHTML = pbadge('PROCESSING'); btn.style.display = 'none';
   el.innerHTML = '<div class="alert warn">Đang chờ phản hồi từ cổng thanh toán…</div>';
   setTimeout(async ()=>{
     if(!document.getElementById('pr')) return;
     if(API){
       try{
+        await api('orders?id='+S.orderDb, {method:'PATCH', body:{idCard:{front:IDC.front, back:IDC.back}}});
         const p = await api('payments', {method:'POST', body:{orderId:S.orderDb, method:document.querySelector('[name=pm]:checked').value}});
         await api('payments?id='+p.payment_id, {method:'PATCH', body:{status: r==='ok' ? 'SUCCESS' : 'FAILED'}});
       }catch(e){ document.getElementById('pst').innerHTML = pbadge('FAILED'); el.innerHTML = `<div class="alert err">${esc(e.message)}. <a href="#/cart">Quay lại giỏ thuê</a></div>`; return; }
@@ -844,6 +874,8 @@ pages.order = (q,id) => {
      ${o.method==='ship'?`<div class="row"><span>Địa chỉ</span><b>${esc(o.addr)}</b></div>`:''}</div>
     <div class="card"><h3>Tài chính</h3><div class="row"><span>Phí thuê</span><b>${fmt(t.rent)}</b></div><div class="row"><span>Tiền cọc</span><b>${fmt(t.dep)}</b></div><div class="row"><span>Phí giao hàng</span><b>${fmt(o.ship||0)}</b></div>
      <div class="row total"><span>${o.paidAt?'Đã thanh toán':'Cần thanh toán'}</span><span>${fmt(t.total)}</span></div>${o.paidAt?`<small class="muted">Thanh toán lúc ${o.paidAt}</small>`:''}</div></div>
+   ${o.idCardAt ? `<div class="card" style="margin-top:20px"><div class="ph" style="margin:0 0 8px"><h3 style="margin:0">CCCD người thuê</h3><small class="muted">Gửi lúc ${new Date(o.idCardAt).toLocaleString('vi-VN')}</small></div>
+    ${isStaff() ? `<div id="idv"><button class="btn sm ghost" onclick="showIdCard(${o.dbId})">Xem ảnh CCCD</button></div>` : '<p class="muted" style="margin:0">Đã gửi ảnh mặt trước và mặt sau. Nhân viên sẽ đối chiếu khi giao thiết bị.</p>'}</div>` : ''}
    <div class="card" style="margin-top:20px"><div class="ph" style="margin:0 0 8px"><h3 style="margin:0">Sự cố đã báo</h3>${canReport?`<a class="btn sm" href="#/report/${o.id}">Báo sự cố</a>`:''}</div>
     ${inc.length ? `<div class="tbl"><table><tr><th>Mã</th><th>Loại</th><th>Nội dung</th><th>Thời điểm</th><th>Trạng thái</th></tr>${inc.map(x=>`<tr><td>${x.id}</td><td>${esc(x.type)}</td><td>${esc(x.desc)}${x.reply?`<br><small class="muted">Phản hồi: ${esc(x.reply)}</small>`:''}</td><td>${x.at}</td><td>${ibadge(x.status)}</td></tr>`).join('')}</table></div>` : '<p class="muted" style="margin:0">Chưa có sự cố nào.</p>'}</div></div>`);
 };

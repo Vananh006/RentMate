@@ -25,6 +25,7 @@ try {
   ok(cus && staff, 'đăng nhập khách và nhân viên');
   r = await call('POST', 'auth', { action: 'register', fullName: 'Khách Mới', email: 'moi@example.com', password: '123456' });
   ok(r.s === 200 && r.j.user.role === 'CUSTOMER', 'đăng ký tài khoản khách', r);
+  const other = r.j.token;
   r = await call('POST', 'auth', { action: 'register', fullName: 'X', email: 'MOI@example.com', password: '123456' });
   ok(r.s === 409, 'chặn email trùng', r);
 
@@ -51,6 +52,20 @@ try {
 
   r = await call('PATCH', 'orders?id=' + oid, { status: 'CONFIRMED' }, cus);
   ok(r.s === 409 || r.s === 403, 'khách không tự xác nhận đơn', r);
+  // CCCD bắt buộc trước khi thanh toán
+  const JPG = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+  r = await call('POST', 'payments', { orderId: oid, method: 'VNPAY' }, cus);
+  ok(r.s === 409, 'chưa có CCCD thì chưa thanh toán được', r);
+  r = await call('PATCH', 'orders?id=' + oid, { idCard: { front: 'data:image/png;base64,AAAA', back: JPG } }, cus);
+  ok(r.s === 400, 'chặn ảnh CCCD không phải JPEG', r);
+  r = await call('PATCH', 'orders?id=' + oid, { idCard: { front: JPG, back: JPG } }, other);
+  ok(r.s === 404, 'khách khác không gửi CCCD vào đơn người khác được', r);
+  r = await call('PATCH', 'orders?id=' + oid, { idCard: { front: JPG, back: JPG } }, cus);
+  ok(r.s === 200, 'khách gửi ảnh CCCD hai mặt', r);
+  r = await call('GET', 'orders?id=' + oid + '&idcard=1', null, other);
+  ok(r.s === 404, 'khách khác không xem được CCCD', r);
+  r = await call('GET', 'orders?id=' + oid + '&idcard=1', null, staff);
+  ok(r.s === 200 && r.j.front_image === JPG && r.j.back_image === JPG, 'nhân viên xem được CCCD', r);
   r = await call('POST', 'payments', { orderId: oid, method: 'VNPAY' }, cus);
   ok(r.s === 200 && Number(r.j.amount) === 7830000 + 114900000, 'tạo thanh toán 122.730.000', r.j);
   const pid = r.j.payment_id;
@@ -90,6 +105,7 @@ try {
 
   // giữ chỗ hết hạn
   r = await call('POST', 'orders', { items: [{ productId: 4, qty: 1, start: '2027-02-01', end: '2027-02-03' }] }, cus);
+  await call('PATCH', 'orders?id=' + r.j.rental_order_id, { idCard: { front: JPG, back: JPG } }, cus);
   await db.query(`UPDATE rental_orders SET created_at = now() - interval '20 minutes' WHERE rental_order_id = $1`, [r.j.rental_order_id]);
   const r2 = await call('POST', 'payments', { orderId: r.j.rental_order_id, method: 'MOMO' }, cus);
   ok(r2.s === 409, 'quá 15 phút không thanh toán được', r2);

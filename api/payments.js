@@ -25,6 +25,8 @@ export default handler({
     if (!o || o.customer_id !== user.id) fail(404, 'Không tìm thấy đơn thuê');
     if (o.status !== 'PENDING_PAYMENT') fail(409, 'Đơn không ở trạng thái chờ thanh toán');
     if (!o.in_hold) fail(409, 'Đơn đã hết 15 phút giữ chỗ, vui lòng đặt lại');
+    const [card] = await q('SELECT 1 FROM order_id_cards WHERE rental_order_id = $1', [orderId]);
+    if (!card) fail(409, 'Vui lòng chụp ảnh CCCD mặt trước và mặt sau trước khi thanh toán');
     const [p] = await q(`INSERT INTO payments (rental_order_id, payment_type, amount, payment_method)
                          VALUES ($1, 'FULL', $2, $3) RETURNING *`,
       [o.rental_order_id, Number(o.total_amount) + Number(o.deposit_amount), method]);

@@ -1,6 +1,8 @@
 // GET   /api/orders               → đơn của tôi (nhân viên: tất cả, lọc ?status=)
 // GET   /api/orders?id=           → chi tiết đơn + thiết bị + thanh toán
 // POST  /api/orders               → tạo đơn { items:[{productId, qty, start, end}], deliveryMethod, deliveryAddress, note }
+// GET   /api/orders?id=&idcard=1  → ảnh CCCD của đơn (chủ đơn hoặc nhân viên)
+// PATCH /api/orders?id=           → { idCard: { front, back } } khách gửi ảnh CCCD trước khi thanh toán
 // PATCH /api/orders?id=           → { status } đổi trạng thái (… → PREPARING → RENTING "Đã bàn giao" → COMPLETED "Hoàn thành")  |  { detailId, assetId } gán thiết bị (nhân viên)
 import { q, tx } from '../lib/db.js';
 import { handler, fail, auth, isStaff } from '../lib/http.js';
@@ -38,13 +40,19 @@ export default handler({
                    FROM rental_order_details d LEFT JOIN assets a USING (asset_id)
                    WHERE d.rental_order_id = o.rental_order_id) AS details,
                   (SELECT max(paid_at) FROM payments p
-                   WHERE p.rental_order_id = o.rental_order_id AND p.payment_status = 'SUCCESS') AS paid_at
+                   WHERE p.rental_order_id = o.rental_order_id AND p.payment_status = 'SUCCESS') AS paid_at,
+                  (SELECT uploaded_at FROM order_id_cards c WHERE c.rental_order_id = o.rental_order_id) AS id_card_at
                 FROM rental_orders o JOIN users u ON u.user_id = o.customer_id
                 WHERE ($1::int IS NULL OR o.customer_id = $1) AND ($2::order_status IS NULL OR o.status = $2)
                 ORDER BY o.created_at DESC LIMIT 200`,
         [isStaff(user) ? null : user.id, status || null]);
     }
     const order = await loadOrder(q, id, user);
+    if (req.query.idcard) {
+      const [c] = await q('SELECT front_image, back_image, uploaded_at FROM order_id_cards WHERE rental_order_id = $1', [id]);
+      if (!c) fail(404, 'Đơn chưa có ảnh CCCD');
+      return c;
+    }
     order.details = await q(`SELECT d.*, p.product_name, a.serial_number FROM rental_order_details d
                              JOIN products p USING (product_id) LEFT JOIN assets a USING (asset_id)
                              WHERE d.rental_order_id = $1 ORDER BY d.rental_detail_id`, [id]);
@@ -94,10 +102,21 @@ export default handler({
 
   async PATCH(req) {
     const user = auth(req);
-    const { status, detailId, assetId } = req.body || {};
+    const { status, detailId, assetId, idCard } = req.body || {};
 
     return tx(async run => {
       const o = await loadOrder(run, req.query.id, user);
+
+      if (idCard) {   // khách gửi ảnh CCCD (mặt trước + mặt sau) trước khi thanh toán
+        if (o.customer_id !== user.id) fail(403, 'Chỉ chủ đơn được gửi ảnh CCCD');
+        if (o.status !== 'PENDING_PAYMENT') fail(409, 'Đơn đã thanh toán, không đổi ảnh CCCD được');
+        const okImg = x => typeof x === 'string' && x.startsWith('data:image/jpeg;base64,') && x.length <= 1500000;
+        if (!okImg(idCard.front) || !okImg(idCard.back)) fail(400, 'Cần ảnh JPEG mặt trước và mặt sau CCCD, mỗi ảnh tối đa khoảng 1 MB');
+        await run(`INSERT INTO order_id_cards (rental_order_id, front_image, back_image) VALUES ($1, $2, $3)
+                   ON CONFLICT (rental_order_id) DO UPDATE SET front_image = $2, back_image = $3, uploaded_at = now()`,
+          [o.rental_order_id, idCard.front, idCard.back]);
+        return { ok: true };
+      }
 
       if (detailId) {   // gán thiết bị cho một dòng đơn
         if (!isStaff(user)) fail(403, 'Chỉ nhân viên được gán thiết bị');
