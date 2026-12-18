@@ -872,7 +872,7 @@ function sendReport(oid){
 
 // ---------- Staff & Admin Dashboard ----------
 const NAV = [['Tổng quan',[['admin','Tổng quan vận hành']]],['Đơn thuê',[['admin/orders','Danh sách đơn']]],['Thiết bị',[['admin/assets','Danh sách thiết bị'],['admin/assign','Gán thiết bị']]],
-  ['Giao nhận',[['admin/pre','Kiểm tra trước giao'],['admin/handover','Bàn giao'],['admin/return','Nhận trả']]],['Kiểm tra',[['admin/post','Kiểm tra sau trả']]],
+  ['Giao nhận',[['admin/pre','Kiểm tra trước giao']]],['Kiểm tra',[['admin/post','Kiểm tra sau trả']]],
   ['Tài chính',[['admin/incidents','Yêu cầu sự cố'],['admin/settlement','Đối soát & hoàn cọc']]],['Bảo trì',[['admin/maintenance','Bảo trì & thanh lý']]],
   ['Quản trị (Admin)',[['admin/products','Sản phẩm & danh mục']]]];
 const dash = (cur, body) => `<div class="admin"><aside class="side"><a class="logo" href="#/admin">Rent<span style="color:#60a5fa">Mate</span></a>
@@ -891,11 +891,11 @@ pages.admin = () => {
   <div class="grid g2" style="margin-top:20px">
    <div class="card"><h3>Sắp bàn giao</h3>${[['RM-00125','Nguyễn Văn An','Sony A7 IV × 2','10/12','admin/assign'],['RM-00126','Trần Bảo','DJI Mavic 3 Pro × 1','10/12','admin/pre']].map(o=>`<div class="row" style="border-bottom:1px solid var(--border)"><span><b>${o[0]}</b> · ${o[1]}<br><small class="muted">${o[2]} · nhận ${o[3]}</small></span><a class="btn sm" href="#/${o[4]}">Xử lý</a></div>`).join('')}</div>
    <div class="card" style="grid-column:1/-1;border-color:#FCA5A5"><h3>⚠️ Đơn trả trễ</h3><div class="tbl"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Thiết bị</th><th>Hạn trả</th><th>Trễ</th><th>Phí trả trễ tạm tính</th><th></th></tr>
-    ${[['RM-00105','Bùi Tâm','mavic3',150],['RM-00108','Ngô Duy','r6ii',1500]].map(([id,c,mid,m])=>`<tr><td><b>${id}</b></td><td>${c}</td><td>${byId(mid).name}</td><td>Hôm nay 09:00</td><td style="color:#B91C1C">${hm(m)}</td><td>${fmt(lateFee(byId(mid).price,m))}</td><td><a class="btn sm ghost" href="#/admin/return">Tiếp nhận</a></td></tr>`).join('')}</table></div>
+    ${[['RM-00105','Bùi Tâm','mavic3',150],['RM-00108','Ngô Duy','r6ii',1500]].map(([id,c,mid,m])=>`<tr><td><b>${id}</b></td><td>${c}</td><td>${byId(mid).name}</td><td>Hôm nay 09:00</td><td style="color:#B91C1C">${hm(m)}</td><td>${fmt(lateFee(byId(mid).price,m))}</td><td><a class="btn sm ghost" href="#/admin/orders">Xem đơn</a></td></tr>`).join('')}</table></div>
     <small class="muted">Miễn phí 60 phút đầu · 61 phút–4 giờ: 50% giá ngày · từ 4 giờ: 100% giá ngày</small></div>
-   <div class="card"><h3>Sắp nhận trả</h3>${[['RM-00110','Lê Hương','Canon R6 II × 1','11/12'],['RM-00112','Phan Khoa','DJI Mavic 3 Pro × 1','12/12']].map(o=>`<div class="row" style="border-bottom:1px solid var(--border)"><span><b>${o[0]}</b> · ${o[1]}<br><small class="muted">${o[2]} · trả ${o[3]}</small></span><a class="btn sm ghost" href="#/admin/return">Tiếp nhận</a></div>`).join('')}</div></div>`);
+   <div class="card"><h3>Sắp nhận trả</h3>${[['RM-00110','Lê Hương','Canon R6 II × 1','11/12'],['RM-00112','Phan Khoa','DJI Mavic 3 Pro × 1','12/12']].map(o=>`<div class="row" style="border-bottom:1px solid var(--border)"><span><b>${o[0]}</b> · ${o[1]}<br><small class="muted">${o[2]} · trả ${o[3]}</small></span><a class="btn sm ghost" href="#/admin/orders">Xem đơn</a></div>`).join('')}</div></div>`);
 };
-const NEXT_ACT = {CONFIRMED:['admin/assign','Gán thiết bị'],ASSIGNED:['admin/pre','Kiểm tra trước giao'],RENTED:['admin/return','Nhận trả'],RETURNED:['admin/settlement','Đối soát']};
+const NEXT_ACT = {CONFIRMED:['admin/assign','Gán thiết bị'],ASSIGNED:['admin/pre','Kiểm tra trước giao'],RETURNED:['admin/settlement','Đối soát']};
 pages['admin/orders'] = q => { const st = q.get('st')||'', list = ORDERS.filter(o=>!st||o.status===st);
   return dash('admin/orders', `<div class="ph"><h1>Danh sách đơn thuê</h1><select style="width:auto" onchange="location.hash='#/admin/orders'+(this.value?'?st='+this.value:'')"><option value="">Tất cả trạng thái</option>${(API?["PENDING_PAYMENT","PAID","CONFIRMED","PREPARING","RENTING","COMPLETED","CANCELLED"]:["PENDING_PAYMENT","CONFIRMED","ASSIGNED","RENTED","RETURNED","COMPLETED","CANCELLED"]).map(k=>[k,OST[k]]).map(([k,v])=>`<option value="${k}" ${k===st?'selected':''}>${v[1]}</option>`).join('')}</select></div>
   <div class="tbl"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Thiết bị</th><th>Thời gian</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr>
@@ -1013,25 +1013,7 @@ function verifySN(sn){
   vr.innerHTML = ok ? `<div class="alert ok">✔ ${sn} đã được gán cho đơn ${RES.id} — ${byId(RES.model).name}</div>` : `<div class="alert err">✖ ${sn||'Serial'} không được gán cho đơn ${RES.id}. Không thể tiếp tục.</div>`;
   document.getElementById('ck').hidden = !ok; document.getElementById('cksn').textContent = sn;
 }
-function preOk(){ if([...document.querySelectorAll('.ci')].some(c=>!c.checked)) return alert('Cần hoàn tất toàn bộ checklist trước khi bàn giao.'); location.hash = '#/admin/handover'; }
-
-pages['admin/handover'] = () => dash('admin/handover', `<div class="ph"><h1>Bàn giao thiết bị</h1></div><div class="grid g2">
-  <div class="card"><h3>Thông tin thiết bị</h3>${[['Mã đơn',RES.id],['Serial','SN-A7IV-001'],['Thiết bị','Sony A7 IV'],['Tình trạng trước giao','Đạt kiểm tra trước giao'],['Phụ kiện',byId('a7iv').acc.join(', ')]].map(([k,v])=>`<div class="row"><span class="muted">${k}</span><b>${v}</b></div>`).join('')}
-   <div class="grid g3" style="gap:8px;margin-top:12px">${'📷🔋🎒'.match(/../gu).map(e=>`<div class="thumb" style="font-size:28px">${e}</div>`).join('')}</div></div>
-  <form class="card" onsubmit="event.preventDefault();alert('Đã lưu bàn giao. Thiết bị SN-A7IV-001: Đã gán → Đang cho thuê');location.hash='#/admin'">
-   <h3>Xác nhận bàn giao</h3><label class="f req">Tên khách nhận<input required value="${RES.cus}"></label><label class="f">Người giao<input value="Trần Minh (đang đăng nhập)" readonly></label>
-   <label class="f req">Thời điểm giao thực tế<input type="datetime-local" required value="${iso(new Date())}T09:00"></label>
-   <label class="check"><input type="checkbox" required>Đã giao đủ thiết bị và phụ kiện</label><label class="check"><input type="checkbox" required>Khách hàng xác nhận đã nhận thiết bị</label><label class="check"><input type="checkbox" required>Nhân viên xác nhận bàn giao</label>
-   <label class="f" style="margin-top:12px">Biên bản / chữ ký<input type="file"></label><button class="btn" style="width:100%">Hoàn tất bàn giao</button></form></div>`);
-
-pages['admin/return'] = () => dash('admin/return', `<div class="ph"><h1>Tiếp nhận thiết bị trả</h1></div>
-  <div class="card"><form style="display:flex;gap:8px" onsubmit="event.preventDefault();document.getElementById('rt').hidden=false"><input placeholder="Mã đơn thuê / Serial Number / QR Code" value="SN-A7IV-001"><button class="btn">Tìm</button></form></div>
-  <div id="rt" hidden><div class="grid g2" style="margin-top:20px"><div class="card"><h3>Thiết bị được gán</h3>${[['Thiết bị','Sony A7 IV'],['Serial','SN-A7IV-001'],['Ngày trả dự kiến','15/12/2026'],['Thời điểm trả thực tế',new Date().toLocaleString('vi-VN')],['Nhân viên tiếp nhận','Trần Minh (đang đăng nhập)']].map(([k,v])=>`<div class="row"><span class="muted">${k}</span><b>${v}</b></div>`).join('')}</div>
-   <form class="card" onsubmit="event.preventDefault();alert('Đã tiếp nhận. Thiết bị chuyển sang "Chờ kiểm tra sau trả" (chưa về "Sẵn sàng").');location.hash='#/admin/post'">
-    <h3>Tình trạng khi tiếp nhận</h3>${[['Tình trạng bên ngoài',['Bình thường','Trầy xước','Nứt vỡ']],['Đầy đủ phụ kiện',['Đủ','Thiếu']],['Thiết bị hoạt động',['Có','Không']],['Hư hỏng mới',['Không','Có']]].map(([k,o])=>`<label class="f">${k}<select>${o.map(x=>`<option>${x}</option>`).join('')}</select></label>`).join('')}
-    <label class="f">Hình ảnh khi nhận lại<input type="file" accept="image/*" multiple></label><label class="f">Ghi chú<textarea rows="2"></textarea></label>
-    <button class="btn" style="width:100%">Xác nhận tiếp nhận thiết bị</button></form></div>
-   <div class="card" style="margin-top:20px;border-color:#FCA5A5"><h3>Khách báo mất / chưa trả thiết bị</h3><p class="muted">Ghi nhận sự cố mất thiết bị — không tạo phiếu nhận trả và không đánh dấu thiết bị đã trả.</p><button class="btn danger" onclick="alert('Đã tạo báo cáo sự cố mất thiết bị cho SN-A7IV-001. Thiết bị vẫn ở trạng thái "Đang cho thuê".')">Ghi nhận sự cố mất thiết bị</button></div></div>`);
+function preOk(){ if([...document.querySelectorAll('.ci')].some(c=>!c.checked)) return alert('Cần hoàn tất toàn bộ checklist trước khi bàn giao.'); location.hash = '#/admin/orders'; }
 
 pages['admin/post'] = () => dash('admin/post', `<div class="ph"><h1>Kiểm tra sau khi trả</h1></div>${assetTable(ASSETS.filter(a=>a.status==='RETURNED_INSPECTION'))}
   <div class="card" style="margin-top:20px"><h3>Kết quả kiểm tra SN-GM2470-001</h3>${CHECKS.flatMap(c=>c[1]).map(t=>`<label class="check"><input type="checkbox">${t}</label>`).join('')}
