@@ -253,7 +253,7 @@ function toOrder(o){
   return {id:oid(o.rental_order_id), dbId:o.rental_order_id, owner:o.email, email:o.email, name:o.full_name, phone:o.phone,
     method:o.delivery_method==='DELIVERY'?'ship':'store', addr:o.delivery_address, from:ds[0]?.start.slice(0,10), to:ds[0]?.end.slice(0,10),
     items, ship:+o.total_amount - ds.reduce((a,d)=>a + +d.subtotal, 0), status:o.status, details:ds,
-    paidAt:o.paid_at && new Date(o.paid_at).toLocaleString('vi-VN'), idCardAt:o.id_card_at};
+    paidAt:o.paid_at && new Date(o.paid_at).toLocaleString('vi-VN'), idCardAt:o.id_card_at, refund:o.refund};
 }
 async function loadOrders(){ ORDERS.splice(0, ORDERS.length, ...(ME?.token ? (await api('orders')).map(toOrder) : [])); }
 async function fetchAvail(id, from, to){ return AV[`${id}|${from}|${to}`] = (await api(`products?id=${id}&start=${from}&end=${to}`)).available; }
@@ -349,7 +349,15 @@ const SETTLE = LS.get('settle', [
 ]);
 const SST = {Draft:['reserved','Chờ đối soát'],RefundPending:['assigned','Đang hoàn tiền'],AwaitingPayment:['returned','Chờ thu bổ sung'],TransactionReview:['maintenance','Cần xác minh giao dịch'],Completed:['available','Hoàn tất']};
 const sbadge = s => `<span class="badge b-${SST[s][0]}">${SST[s][1]}</span>`;
-const settleCalc = x => { const late = lateFee(byId(x.model).price, x.late), charge = late + x.dmg; return {late, charge, net: x.dep - charge}; };
+const settleCalc = x => { const late = (x.prices || [byId(x.model).price]).reduce((a,p)=>a + lateFee(p, x.late), 0), charge = late + x.dmg; return {late, charge, net: x.dep - charge}; };
+// Trạng thái hồ sơ hoàn cọc trong CSDL (bảng deposit_refunds) ↔ khoá dùng trên giao diện; chưa có hồ sơ = Draft
+const RST = {REFUND_PENDING:'RefundPending', AWAITING_PAYMENT:'AwaitingPayment', TRANSACTION_REVIEW:'TransactionReview', COMPLETED:'Completed'};
+async function loadSettle(){
+  await loadOrders();
+  SETTLE.splice(0, SETTLE.length, ...ORDERS.filter(o=>o.status==='RENTING' || o.refund).map(o=>({id:o.id, dbId:o.dbId, cus:o.name, items:oitems(o),
+    prices:o.details.map(d=>+d.price), dep:o.details.reduce((a,d)=>a + +d.deposit, 0), late:o.refund?.late_minutes||0, dmg:+(o.refund?.damage_fee||0), note:o.refund?.reason||'', st:RST[o.refund?.status]||'Draft'})));
+}
+async function settleApi(x, body){ try{ await api('orders?id='+x.dbId, {method:'PATCH', body}); await route(); settleDetail(x.id); }catch(e){ alert(e.message); } }
 const hm = m => m>=1440 ? `${Math.floor(m/1440)} ngày ${Math.round(m%1440/60)} giờ` : m>=60 ? `${Math.floor(m/60)} giờ ${m%60} phút` : `${m} phút`;
 const RES = {id:'RM-00125',cus:'Nguyễn Văn An',model:'a7iv',qty:2,branch:'HCM 01',from:'2026-12-10',to:'2026-12-15',assigned:['SN-A7IV-001']};
 
@@ -873,7 +881,8 @@ pages.order = (q,id) => {
      <div class="row"><span>Thời gian</span><b>${vn(o.from)} → ${vn(o.to)} (${t.d} ngày)</b></div><div class="row"><span>Nhận thiết bị</span><b>${o.method==='ship'?'Giao tận nơi':'Tại chi nhánh HCM 01'}</b></div>
      ${o.method==='ship'?`<div class="row"><span>Địa chỉ</span><b>${esc(o.addr)}</b></div>`:''}</div>
     <div class="card"><h3>Tài chính</h3><div class="row"><span>Phí thuê</span><b>${fmt(t.rent)}</b></div><div class="row"><span>Tiền cọc</span><b>${fmt(t.dep)}</b></div><div class="row"><span>Phí giao hàng</span><b>${fmt(o.ship||0)}</b></div>
-     <div class="row total"><span>${o.paidAt?'Đã thanh toán':'Cần thanh toán'}</span><span>${fmt(t.total)}</span></div>${o.paidAt?`<small class="muted">Thanh toán lúc ${o.paidAt}</small>`:''}</div></div>
+     <div class="row total"><span>${o.paidAt?'Đã thanh toán':'Cần thanh toán'}</span><span>${fmt(t.total)}</span></div>${o.paidAt?`<small class="muted">Thanh toán lúc ${o.paidAt}</small>`:''}
+     ${o.refund?`<div class="row" style="margin-top:12px"><span>${+o.refund.refund_amount>=0?'Tiền cọc được hoàn':'Cần thanh toán thêm'}</span><b>${fmt(Math.abs(o.refund.refund_amount))}</b></div><small class="muted">Đối soát: ${SST[RST[o.refund.status]][1]}${+o.refund.late_fee?' · phí trả trễ '+fmt(o.refund.late_fee):''}${+o.refund.damage_fee?' · phí hư hỏng '+fmt(o.refund.damage_fee):''}</small>`:''}</div></div>
    ${o.idCardAt ? `<div class="card" style="margin-top:20px"><div class="ph" style="margin:0 0 8px"><h3 style="margin:0">CCCD người thuê</h3><small class="muted">Gửi lúc ${new Date(o.idCardAt).toLocaleString('vi-VN')}</small></div>
     ${isStaff() ? `<div id="idv"><button class="btn sm ghost" onclick="showIdCard(${o.dbId})">Xem ảnh CCCD</button></div>` : '<p class="muted" style="margin:0">Đã gửi ảnh mặt trước và mặt sau. Nhân viên sẽ đối chiếu khi giao thiết bị.</p>'}</div>` : ''}
    <div class="card" style="margin-top:20px"><div class="ph" style="margin:0 0 8px"><h3 style="margin:0">Sự cố đã báo</h3>${canReport?`<a class="btn sm" href="#/report/${o.id}">Báo sự cố</a>`:''}</div>
@@ -938,6 +947,7 @@ pages['admin/orders'] = q => { const st = q.get('st')||'', list = ORDERS.filter(
 // Thao tác đơn ở chế độ API: mỗi trạng thái một bước tiếp theo
 const FLOW = {PAID:['CONFIRMED','Xác nhận'],PREPARING:['RENTING','Đã bàn giao'],RENTING:['COMPLETED','Hoàn thành']};
 const apiActs = o => (['PAID','CONFIRMED'].includes(o.status) ? `<a class="btn sm ghost" href="#/admin/assign/${o.id}">Gán thiết bị</a> ` : '')
+  + (o.status==='RENTING' && o.refund?.status!=='COMPLETED' ? `<a class="btn sm ghost" href="#/admin/settlement">Đối soát</a> ` : '')
   + (FLOW[o.status] ? `<button class="btn sm" onclick="${o.status==='RENTING'?`confirm('Đã nhận lại đủ thiết bị của đơn ${o.id}? Máy sẽ trống lại cho khách khác.') && `:''}orderSet(${o.dbId},'${FLOW[o.status][0]}')">${FLOW[o.status][1]}</button> ` : '')
   + (['PAID','CONFIRMED'].includes(o.status) ? `<button class="btn sm ghost" onclick="confirm('Huỷ đơn ${o.id}?') && orderSet(${o.dbId},'CANCELLED')">Huỷ</button>` : '');
 async function orderSet(id, st){ try{ await api('orders?id='+id, {method:'PATCH', body:{status:st}}); route(); }catch(e){ alert(e.message); } }
@@ -1066,18 +1076,18 @@ pages['admin/settlement'] = () => {
   return dash('admin/settlement', `<div class="ph"><h1>Đối soát sau thuê</h1></div>
   <div class="grid g5">${Object.keys(SST).map(s=>`<div class="card kpi"><span class="muted">${SST[s][1]}</span><div class="n">${cnt(s)}</div></div>`).join('')}</div>
   <div class="tbl" style="margin-top:20px"><table><tr><th>Mã đơn</th><th>Khách hàng</th><th>Tiền cọc</th><th>Phí phát sinh</th><th>Hoàn trả / Thu thêm</th><th>Trạng thái</th><th></th></tr>
-   ${SETTLE.map(x=>{const c=settleCalc(x);return `<tr><td><b>${x.id}</b></td><td>${x.cus}</td><td>${fmt(x.dep)}</td><td>${fmt(c.charge)}</td><td style="color:${c.net>=0?'#166534':'#B91C1C'};font-weight:600">${c.net>=0?'Hoàn '+fmt(c.net):'Thu thêm '+fmt(-c.net)}</td><td>${sbadge(x.st)}</td><td><button class="btn sm ghost" onclick="settleDetail('${x.id}')">${x.st==='Draft'?'Đối soát':'Xem'}</button></td></tr>`}).join('')}</table></div><div id="sd"></div>`);
+   ${SETTLE.map(x=>{const c=settleCalc(x);return `<tr><td><b>${x.id}</b></td><td>${esc(x.cus)}</td><td>${fmt(x.dep)}</td><td>${fmt(c.charge)}</td><td style="color:${c.net>=0?'#166534':'#B91C1C'};font-weight:600">${c.net>=0?'Hoàn '+fmt(c.net):'Thu thêm '+fmt(-c.net)}</td><td>${sbadge(x.st)}</td><td><button class="btn sm ghost" onclick="settleDetail('${x.id}')">${x.st==='Draft'?'Đối soát':'Xem'}</button></td></tr>`}).join('')}</table></div><div id="sd"></div>`);
 };
 function settleDetail(id){
-  const x = SETTLE.find(s=>s.id===id), m = byId(x.model), draft = x.st==='Draft';
+  const x = SETTLE.find(s=>s.id===id), m = x.model && byId(x.model), draft = x.st==='Draft';
   const act = {
     Draft:`<button class="btn" onclick="settleConfirm('${id}')">Xác nhận đối soát</button>`,
     RefundPending:`<button class="btn" onclick="settleSet('${id}','Completed')">Hoàn tiền thành công</button> <button class="btn ghost" onclick="settleSet('${id}','TransactionReview')">Giao dịch lỗi</button>`,
     AwaitingPayment:`<button class="btn" onclick="settleSet('${id}','Completed')">Khách đã thanh toán đủ</button> <button class="btn ghost" onclick="settleSet('${id}','TransactionReview')">Giao dịch lỗi</button>`,
     TransactionReview:`<button class="btn" onclick="settleSet('${id}',settleCalc(SETTLE.find(s=>s.id==='${id}')).net>=0?'RefundPending':'AwaitingPayment')">Xử lý lại giao dịch</button> <button class="btn ghost" onclick="settleSet('${id}','Completed')">Đã xác minh hoàn tất</button>`,
-    Completed:'<div class="alert ok">Đơn thuê đã hoàn tất nghĩa vụ tài chính.</div>'}[x.st];
-  document.getElementById('sd').innerHTML = `<div class="card" style="margin-top:20px;max-width:640px"><div class="ph" style="margin:0 0 8px"><h3 style="margin:0">Đối soát ${x.id} – ${x.cus}</h3>${sbadge(x.st)}</div>
-   <div class="row"><span>Thiết bị</span><b>${m.name} (${fmt(m.price)}/ngày)</b></div><div class="row"><span>Tiền cọc đã thu</span><b>${fmt(x.dep)}</b></div>
+    Completed:`<div class="alert ok">Đơn thuê đã hoàn tất nghĩa vụ tài chính.${x.dbId?` <a href="#/admin/orders">Về danh sách đơn để bấm Hoàn thành</a>`:''}</div>`}[x.st];
+  document.getElementById('sd').innerHTML = `<div class="card" style="margin-top:20px;max-width:640px"><div class="ph" style="margin:0 0 8px"><h3 style="margin:0">Đối soát ${x.id} – ${esc(x.cus)}</h3>${sbadge(x.st)}</div>
+   <div class="row"><span>Thiết bị</span><b>${x.items ? esc(x.items) : `${m.name} (${fmt(m.price)}/ngày)`}</b></div><div class="row"><span>Tiền cọc đã thu</span><b>${fmt(x.dep)}</b></div>
    <label class="f">Thời gian trả trễ (phút)<input type="number" min="0" id="s1" value="${x.late}" ${draft?'':'disabled'} oninput="recalc('${id}')"></label>
    <label class="f">Phí hư hỏng / mất thiết bị (VNĐ)<input type="number" min="0" step="50000" id="s2" value="${x.dmg}" ${draft?'':'disabled'} oninput="recalc('${id}')"></label>
    <label class="f">Lý do / căn cứ (biên bản kiểm tra sau trả)<textarea rows="2" id="s3" ${draft?'':'disabled'}>${x.note||''}</textarea></label>
@@ -1092,10 +1102,11 @@ function recalc(id){
 function settleConfirm(id){
   const x = SETTLE.find(s=>s.id===id); x.late = +s1.value||0; x.dmg = +s2.value||0; x.note = s3.value;
   if(x.dmg>0 && !x.note.trim()) return alert('Cần ghi lý do / căn cứ cho khoản phí hư hỏng.');
+  if(API) return settleApi(x, {settlement:{lateMinutes:x.late, damageFee:x.dmg, reason:x.note}});
   const net = settleCalc(x).net;
   settleSet(id, net>0 ? 'RefundPending' : net<0 ? 'AwaitingPayment' : 'Completed');
 }
-function settleSet(id, st){ SETTLE.find(s=>s.id===id).st = st; LS.set('settle', SETTLE); route(); settleDetail(id); }
+function settleSet(id, st){ if(API) return settleApi(SETTLE.find(s=>s.id===id), {refundStatus:Object.keys(RST).find(k=>RST[k]===st)}); SETTLE.find(s=>s.id===id).st = st; LS.set('settle', SETTLE); route(); settleDetail(id); }
 
 // ---------- FR-009: Admin quản lý sản phẩm ----------
 const ADMIN_ONLY = ['admin/products','admin/product-edit'];
@@ -1206,7 +1217,7 @@ function incDecide(id, ok){
 const PRE = {
   product: (q,id) => byId(id) && fetchMonth(id, (S.cart?.from || iso(new Date(Date.now()+DAY))).slice(0,7)),
   cart: () => { const c = S.cart; if(c?.items?.length && c.to > c.from && c.from >= iso(today())) return Promise.all(c.items.map(it=>fetchAvail(it.id, c.from, c.to))); },
-  orders: loadOrders, order: loadOrders, confirm: loadOrders, report: loadOrders, 'admin/orders': loadOrders,
+  orders: loadOrders, order: loadOrders, confirm: loadOrders, report: loadOrders, 'admin/orders': loadOrders, 'admin/settlement': loadSettle,
   'admin/assign': async (q,id) => { await loadOrders(); const o = ORDERS.find(x=>x.id===id); if(!o) return;
     ASSIGN = {o, opts:{}}; for(const it of o.items) ASSIGN.opts[it.id] = await api(`products?id=${it.id}&start=${o.from}&end=${o.to}&assets=1`); },
 };

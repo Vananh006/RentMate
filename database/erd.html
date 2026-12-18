@@ -32,7 +32,7 @@ svg{position:absolute;inset:0;z-index:1;overflow:visible}
  NULL = được phép để trống · ENUM = kiểu liệt kê<br>
  Tiền VNĐ lưu NUMERIC(12,0) (không có số lẻ)<br>
  RENTAL_ORDER_DETAIL.asset_id để trống cho tới khi nhân viên gán thiết bị;
- một thiết bị không thể gán cho hai đơn trùng thời gian (ràng buộc EXCLUDE).
+ một thiết bị không thể gán cho hai đơn trùng thời gian (ràng buộc EXCLUDE).<br>DEPOSIT_REFUND: refund_amount = cọc − phí trễ − phí hư hỏng (âm = thu thêm); *reason bắt buộc khi có phí hư hỏng.
 </div>
 </div>
 <script>
@@ -44,6 +44,7 @@ const T = {
  ord:['RENTAL_ORDER','#7a3fe0',810,510,[['PK','rental_order_id','SERIAL','PK'],['FK','customer_id','INT','FK'],['','order_date','TIMESTAMPTZ',''],['','delivery_address','VARCHAR(255)','NULL'],['','delivery_method','ENUM',''],['','status','ENUM',''],['','total_amount','NUMERIC(12,0)',''],['','deposit_amount','NUMERIC(12,0)',''],['','note','TEXT','NULL'],['','created_at','TIMESTAMPTZ',''],['','updated_at','TIMESTAMPTZ','']]],
  det:['RENTAL_ORDER_DETAIL','#9466f0',1490,510,[['PK','rental_detail_id','SERIAL','PK'],['FK','rental_order_id','INT','FK'],['FK','product_id','INT','FK'],['FK','asset_id','INT','FK / NULL'],['','rental_price','NUMERIC(12,0)',''],['','rental_start_date','TIMESTAMPTZ',''],['','rental_end_date','TIMESTAMPTZ','> start'],['','deposit_amount','NUMERIC(12,0)',''],['','subtotal','NUMERIC(12,0)',''],['','status','ENUM',''],['','created_at','TIMESTAMPTZ','']]],
  prod:['PRODUCT','#f07c1f',810,960,[['PK','product_id','SERIAL','PK'],['','product_name','VARCHAR(150)',''],['','category','VARCHAR(50)',''],['','brand','VARCHAR(50)','NULL'],['','description','TEXT','NULL'],['','daily_price','NUMERIC(12,0)','> 0'],['','deposit_amount','NUMERIC(12,0)',''],['','status','ENUM',''],['','created_at','TIMESTAMPTZ',''],['','updated_at','TIMESTAMPTZ','']]],
+ refund:['DEPOSIT_REFUND','#c98a00',1490,80,[['PK,FK','rental_order_id','INT','PK, FK'],['FK','processed_by','INT','FK'],['','deposit_amount','NUMERIC(12,0)',''],['','late_minutes','INT','≥ 0'],['','late_fee','NUMERIC(12,0)',''],['','damage_fee','NUMERIC(12,0)',''],['','reason','TEXT','NULL*'],['','refund_amount','NUMERIC(12,0)','tự tính'],['','status','ENUM',''],['','completed_at','TIMESTAMPTZ','NULL'],['','created_at','TIMESTAMPTZ',''],['','updated_at','TIMESTAMPTZ','']]],
  asset:['ASSET','#e25a0c',1490,960,[['PK','asset_id','SERIAL','PK'],['FK','product_id','INT','FK'],['UQ','serial_number','VARCHAR(50)','UNIQUE'],['','condition_status','ENUM',''],['','availability_status','ENUM',''],['','purchase_date','DATE','NULL'],['','note','TEXT','NULL'],['','created_at','TIMESTAMPTZ',''],['','updated_at','TIMESTAMPTZ','']]],
 };
 const C = document.getElementById('c'), B = {};
@@ -62,6 +63,8 @@ const R = [
  ['MẪU THIẾT BỊ KHÁCH CHỌN', [[B.prod.r,1010],[1360,1010],[1360,800],[B.det.l,800]], '1','0..N', 1],
  ['QUẢN LÝ THIẾT BỊ VẬT LÝ', [[B.prod.r,1150],[B.asset.l,1150]], '1','0..N', 0],
  ['GÁN THIẾT BỊ', [[1790,B.asset.t],[1790,B.det.b]], '0..1','0..N', 0],
+ ['ĐỐI SOÁT & HOÀN CỌC', [[B.ord.r,540],[1360,540],[1360,250],[B.refund.l,250]], '1','0..1', 1],
+ ['XỬ LÝ HOÀN CỌC', [[400,B.user.t],[400,475],[1460,475],[1460,380],[B.refund.l,380]], '1','0..N', 1],
 ];
 const S = document.getElementById('s');
 const lab = (cls,txt,x,y)=>{ const e=document.createElement('div'); e.className=cls; e.textContent=txt; e.style.left=x+'px'; e.style.top=y+'px'; C.appendChild(e); return e; };

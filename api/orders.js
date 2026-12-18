@@ -3,6 +3,7 @@
 // POST  /api/orders               → tạo đơn { items:[{productId, qty, start, end}], deliveryMethod, deliveryAddress, note }
 // GET   /api/orders?id=&idcard=1  → ảnh CCCD của đơn (chủ đơn hoặc nhân viên)
 // PATCH /api/orders?id=           → { idCard: { front, back } } khách gửi ảnh CCCD trước khi thanh toán
+// PATCH /api/orders?id=           → { settlement: { lateMinutes, damageFee, reason } } nhân viên đối soát hoàn cọc  |  { refundStatus } cập nhật hồ sơ hoàn cọc
 // PATCH /api/orders?id=           → { status } đổi trạng thái (… → PREPARING → RENTING "Đã bàn giao" → COMPLETED "Hoàn thành")  |  { detailId, assetId } gán thiết bị (nhân viên)
 import { q, tx } from '../lib/db.js';
 import { handler, fail, auth, isStaff } from '../lib/http.js';
@@ -20,6 +21,19 @@ const NEXT = {
   PREPARING: ['RENTING'],
   RENTING: ['COMPLETED'],
 };
+
+// Đối soát & hoàn cọc (FR-007). Trạng thái sau khi xác nhận đối soát tuỳ số tiền còn lại.
+const REFUND_NEXT = {
+  REFUND_PENDING: ['COMPLETED', 'TRANSACTION_REVIEW'],
+  AWAITING_PAYMENT: ['COMPLETED', 'TRANSACTION_REVIEW'],
+  TRANSACTION_REVIEW: ['REFUND_PENDING', 'AWAITING_PAYMENT', 'COMPLETED'],
+};
+// Phí trả trễ một máy: mỗi ngày trọn 100% giá ngày; phần lẻ ≤60' miễn, ≤4 giờ 50%, trên 4 giờ 100%
+export function lateFee(price, minutes) {
+  if (minutes <= 0) return 0;
+  const days = Math.floor(minutes / 1440), rest = minutes % 1440;
+  return days * price + (rest <= 60 ? 0 : rest <= 240 ? price / 2 : price);
+}
 
 async function loadOrder(run, id, user) {
   const [o] = await run('SELECT * FROM rental_orders WHERE rental_order_id = $1', [id]);
@@ -41,7 +55,8 @@ export default handler({
                    WHERE d.rental_order_id = o.rental_order_id) AS details,
                   (SELECT max(paid_at) FROM payments p
                    WHERE p.rental_order_id = o.rental_order_id AND p.payment_status = 'SUCCESS') AS paid_at,
-                  (SELECT uploaded_at FROM order_id_cards c WHERE c.rental_order_id = o.rental_order_id) AS id_card_at
+                  (SELECT uploaded_at FROM order_id_cards c WHERE c.rental_order_id = o.rental_order_id) AS id_card_at,
+                  (SELECT row_to_json(r) FROM deposit_refunds r WHERE r.rental_order_id = o.rental_order_id) AS refund
                 FROM rental_orders o JOIN users u ON u.user_id = o.customer_id
                 WHERE ($1::int IS NULL OR o.customer_id = $1) AND ($2::order_status IS NULL OR o.status = $2)
                 ORDER BY o.created_at DESC LIMIT 200`,
@@ -102,7 +117,7 @@ export default handler({
 
   async PATCH(req) {
     const user = auth(req);
-    const { status, detailId, assetId, idCard } = req.body || {};
+    const { status, detailId, assetId, idCard, settlement, refundStatus } = req.body || {};
 
     return tx(async run => {
       const o = await loadOrder(run, req.query.id, user);
@@ -116,6 +131,31 @@ export default handler({
                    ON CONFLICT (rental_order_id) DO UPDATE SET front_image = $2, back_image = $3, uploaded_at = now()`,
           [o.rental_order_id, idCard.front, idCard.back]);
         return { ok: true };
+      }
+
+      if (settlement || refundStatus) {   // đối soát & hoàn cọc (nhân viên)
+        if (!isStaff(user)) fail(403, 'Chỉ nhân viên được đối soát');
+        const [r] = await run('SELECT * FROM deposit_refunds WHERE rental_order_id = $1 FOR UPDATE', [o.rental_order_id]);
+        if (settlement) {   // xác nhận đối soát lần đầu: tính phí trả trễ ở máy chủ, không tin số từ trình duyệt
+          if (o.status !== 'RENTING') fail(409, 'Chỉ đối soát đơn đã bàn giao và đang chờ trả');
+          if (r) fail(409, 'Đơn đã được đối soát');
+          const late = Number(settlement.lateMinutes ?? 0), dmg = Number(settlement.damageFee ?? 0), reason = String(settlement.reason || '').trim();
+          if (!Number.isInteger(late) || late < 0 || !Number.isInteger(dmg) || dmg < 0) fail(400, 'Số phút trễ và phí hư hỏng phải là số nguyên không âm');
+          if (dmg > 0 && !reason) fail(400, 'Cần ghi lý do / căn cứ cho khoản phí hư hỏng');
+          const ds = await run('SELECT rental_price FROM rental_order_details WHERE rental_order_id = $1', [o.rental_order_id]);
+          const fee = ds.reduce((a, d) => a + lateFee(Number(d.rental_price), late), 0);
+          const net = Number(o.deposit_amount) - fee - dmg;
+          const st = net > 0 ? 'REFUND_PENDING' : net < 0 ? 'AWAITING_PAYMENT' : 'COMPLETED';
+          const [row] = await run(`INSERT INTO deposit_refunds (rental_order_id, processed_by, deposit_amount, late_minutes, late_fee, damage_fee, reason, status, completed_at)
+                                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+            [o.rental_order_id, user.id, o.deposit_amount, late, fee, dmg, reason || null, st, st === 'COMPLETED' ? new Date() : null]);
+          return row;
+        }
+        if (!r) fail(409, 'Đơn chưa được đối soát');
+        if (!(REFUND_NEXT[r.status] || []).includes(refundStatus)) fail(409, `Không thể chuyển hồ sơ hoàn cọc từ ${r.status} sang ${refundStatus}`);
+        const [row] = await run(`UPDATE deposit_refunds SET status = $2, updated_at = now(), completed_at = CASE WHEN $2::refund_status = 'COMPLETED' THEN now() END
+                                 WHERE rental_order_id = $1 RETURNING *`, [o.rental_order_id, refundStatus]);
+        return row;
       }
 
       if (detailId) {   // gán thiết bị cho một dòng đơn
@@ -137,6 +177,10 @@ export default handler({
       if (status === 'PREPARING') {
         const [{ n }] = await run('SELECT count(*)::int AS n FROM rental_order_details WHERE rental_order_id = $1 AND asset_id IS NULL', [o.rental_order_id]);
         if (n) fail(409, `Còn ${n} dòng chưa gán thiết bị`);
+      }
+      if (status === 'COMPLETED') {   // UC-012.3: chỉ hoàn tất đơn khi đã xong nghĩa vụ tài chính
+        const [r] = await run('SELECT status FROM deposit_refunds WHERE rental_order_id = $1', [o.rental_order_id]);
+        if (r?.status !== 'COMPLETED') fail(409, 'Chưa hoàn tất đối soát & hoàn cọc cho đơn này');
       }
 
       // Đồng bộ trạng thái dòng đơn và thiết bị

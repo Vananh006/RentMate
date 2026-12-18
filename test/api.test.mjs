@@ -99,6 +99,25 @@ try {
   r = await call('PATCH', 'orders?id=' + oid, { status: 'RENTING' }, staff);
   ok(r.j.status === 'RENTING', 'đơn chuyển sang Đã bàn giao', r);
   ok((await db.query(`SELECT availability_status s FROM assets WHERE asset_id=1`)).rows[0].s === 'RENTED', 'máy chuyển sang RENTED');
+  // đối soát & hoàn cọc
+  r = await call('PATCH', 'orders?id=' + oid, { status: 'COMPLETED' }, staff);
+  ok(r.s === 409, 'chưa hoàn cọc thì chưa hoàn thành đơn được', r);
+  r = await call('PATCH', 'orders?id=' + oid, { settlement: { lateMinutes: 0 } }, cus);
+  ok(r.s === 403, 'khách không tự đối soát', r);
+  r = await call('PATCH', 'orders?id=' + oid, { settlement: { lateMinutes: 0, damageFee: 1000000 } }, staff);
+  ok(r.s === 400, 'phí hư hỏng phải có lý do', r);
+  r = await call('PATCH', 'orders?id=' + oid, { settlement: { lateMinutes: 150, damageFee: 1000000, reason: 'Trầy thân máy' } }, staff);
+  // trễ 150 phút = 50% giá ngày mỗi máy: 4 × 175.000 + 130.000 = 830.000
+  ok(r.s === 200 && Number(r.j.late_fee) === 830000 && Number(r.j.refund_amount) === 114900000 - 830000 - 1000000 && r.j.status === 'REFUND_PENDING',
+    'đối soát: phí trễ 830.000, hoàn 113.070.000, chờ hoàn tiền', r.j);
+  r = await call('PATCH', 'orders?id=' + oid, { settlement: { lateMinutes: 0 } }, staff);
+  ok(r.s === 409, 'không đối soát một đơn hai lần', r);
+  r = await call('PATCH', 'orders?id=' + oid, { refundStatus: 'AWAITING_PAYMENT' }, staff);
+  ok(r.s === 409, 'chặn chuyển trạng thái hoàn cọc sai', r);
+  r = await call('PATCH', 'orders?id=' + oid, { refundStatus: 'COMPLETED' }, staff);
+  ok(r.s === 200 && r.j.status === 'COMPLETED' && r.j.completed_at, 'hoàn tiền xong', r.j);
+  r = await call('GET', 'orders', null, cus);
+  ok(Number(r.j[0].refund?.refund_amount) === 113070000, 'khách thấy số tiền hoàn cọc trong đơn', r.j[0].refund);
   r = await call('PATCH', 'orders?id=' + oid, { status: 'COMPLETED' }, staff);
   ok(r.j.status === 'COMPLETED', 'nhận lại máy: đơn Hoàn thành', r);
   ok((await db.query(`SELECT availability_status s FROM assets WHERE asset_id=1`)).rows[0].s === 'AVAILABLE', 'máy trống lại sau khi hoàn thành');

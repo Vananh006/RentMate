@@ -121,6 +121,26 @@ CREATE TABLE payments (
 );
 CREATE INDEX ON payments (rental_order_id);
 
+-- ===== DepositRefund — RentalOrder 1 ── 0..1 hồ sơ đối soát & hoàn cọc (UC-012 / FR-007) =====
+-- Chưa có dòng = đơn đang chờ đối soát. refund_amount âm nghĩa là khách phải trả thêm.
+CREATE TYPE refund_status AS ENUM ('REFUND_PENDING','AWAITING_PAYMENT','TRANSACTION_REVIEW','COMPLETED');
+CREATE TABLE deposit_refunds (
+  rental_order_id INT PRIMARY KEY REFERENCES rental_orders(rental_order_id) ON DELETE CASCADE,
+  processed_by    INT NOT NULL REFERENCES users(user_id),
+  deposit_amount  NUMERIC(12,0) NOT NULL CHECK (deposit_amount >= 0),   -- tiền cọc đã thu
+  late_minutes    INT NOT NULL DEFAULT 0 CHECK (late_minutes >= 0),
+  late_fee        NUMERIC(12,0) NOT NULL DEFAULT 0 CHECK (late_fee >= 0),
+  damage_fee      NUMERIC(12,0) NOT NULL DEFAULT 0 CHECK (damage_fee >= 0),
+  reason          TEXT,
+  refund_amount   NUMERIC(12,0) GENERATED ALWAYS AS (deposit_amount - late_fee - damage_fee) STORED,
+  status          refund_status NOT NULL,
+  completed_at    TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (damage_fee = 0 OR coalesce(btrim(reason), '') <> ''),                 -- có phí hư hỏng thì phải ghi lý do
+  CHECK (status <> 'COMPLETED' OR completed_at IS NOT NULL)
+);
+
 -- ===== checkAvailability(productId, start, end) =====
 -- Số thiết bị còn trống = thiết bị không bảo trì/thanh lý − số dòng đơn (đã gán hoặc chưa) trùng lịch
 CREATE FUNCTION available_qty(p_product INT, p_start TIMESTAMPTZ, p_end TIMESTAMPTZ) RETURNS INT
