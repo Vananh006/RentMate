@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>RentMate – ERD</title>
+<!-- ERD vẽ theo database/schema.sql. Sửa bảng ở mảng T, sửa quan hệ ở mảng R. -->
+<style>
+body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#222}
+#c{position:relative;width:1980px;height:1400px}
+h1{position:absolute;left:0;right:0;top:14px;margin:0;text-align:center;font-size:30px;color:#11514f;letter-spacing:.5px}
+.lane{position:absolute;left:20px;right:20px;border:5px solid #bfcbd3;border-left:0}
+.lane b{position:absolute;left:0;top:-5px;bottom:-5px;width:58px;background:#11514f;color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;font-size:21px;letter-spacing:.5px}
+.t{position:absolute;width:420px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12);font-size:12.5px;z-index:2}
+.t h2{margin:0;padding:9px;color:#fff;text-align:center;font-size:17px;border-radius:12px 12px 0 0}
+.t table{width:100%;border-collapse:collapse}
+.t th{font-size:10px;color:#555;background:#f2f2f2;padding:5px 4px;font-weight:600}
+.t td{padding:5px 4px;border-bottom:1px solid #eee;text-align:center}
+.t td:nth-child(2){font-weight:normal}
+.t tr.k td{background:#fff7d6;font-weight:bold}.t tr.f td:nth-child(-n+2){font-weight:bold}
+.t td:first-child{text-align:left;width:52px;color:#9a7b00;font-weight:bold}
+.t tr.f td:first-child{color:#777}.t tr.u td:first-child{color:#1f5bd8}
+.t td:last-child{color:#888;font-size:11px;width:90px}
+svg{position:absolute;inset:0;z-index:1;overflow:visible}
+.pill{position:absolute;transform:translate(-50%,-50%);background:#0f4f52;color:#fff;font-weight:bold;font-size:14px;padding:9px 16px;border-radius:22px;max-width:150px;z-index:3;text-align:center;line-height:1.25}
+.card{position:absolute;font-weight:bold;font-size:15px;color:#111;z-index:3;background:#fff;padding:0 3px}
+.legend{position:absolute;background:#11514f;color:#fff;font-size:13px;padding:14px 18px;line-height:1.8;z-index:2;width:420px}
+</style></head><body><div id="c">
+<h1>RENTMATE – ENTITY RELATIONSHIP DIAGRAM (ERD)</h1>
+<div class="lane" style="top:70px;height:380px"><b>THANH TOÁN &amp; XÁC MINH</b></div>
+<div class="lane" style="top:460px;height:440px"><b>ĐẶT THUÊ</b></div>
+<div class="lane" style="top:910px;height:460px"><b>DANH MỤC THIẾT BỊ</b></div>
+<svg id="s"></svg>
+<div class="legend" style="left:130px;top:1000px">
+ <b>Ký hiệu</b><br>PK = khóa chính · FK = khóa ngoại · UQ = UNIQUE<br>
+ NULL = được phép để trống · ENUM = kiểu liệt kê<br>
+ Tiền VNĐ lưu NUMERIC(12,0) (không có số lẻ)<br>
+ RENTAL_ORDER_DETAIL.asset_id để trống cho tới khi nhân viên gán thiết bị;
+ một thiết bị không thể gán cho hai đơn trùng thời gian (ràng buộc EXCLUDE).
+</div>
+</div>
+<script>
+// [tên, màu, x, y, cột...]; cột: [key, tên, kiểu, ràng buộc]
+const T = {
+ idc:['ORDER_ID_CARDS','#0f8fa8',130,120,[['PK,FK','rental_order_id','INT','PK, FK'],['','front_image','TEXT','JPEG ≤ 1,5 MB'],['','back_image','TEXT','JPEG ≤ 1,5 MB'],['','uploaded_at','TIMESTAMPTZ','']]],
+ pay:['PAYMENT','#2a9d3a',810,105,[['PK','payment_id','SERIAL','PK'],['FK','rental_order_id','INT','FK'],['','payment_type','ENUM',''],['','amount','NUMERIC(12,0)','> 0'],['','payment_method','ENUM',''],['UQ','transaction_code','VARCHAR(100)','UNIQUE / NULL'],['','payment_status','ENUM',''],['','paid_at','TIMESTAMPTZ','NULL'],['','created_at','TIMESTAMPTZ','']]],
+ user:['USER','#1f5bd8',130,510,[['PK','user_id','SERIAL','PK'],['','full_name','VARCHAR(100)',''],['UQ','email','VARCHAR(255)','UNIQUE'],['','phone','VARCHAR(20)','NULL'],['','password_hash','VARCHAR(255)',''],['','role','ENUM',''],['','status','ENUM',''],['','created_at','TIMESTAMPTZ',''],['','updated_at','TIMESTAMPTZ','']]],
+ ord:['RENTAL_ORDER','#7a3fe0',810,510,[['PK','rental_order_id','SERIAL','PK'],['FK','customer_id','INT','FK'],['','order_date','TIMESTAMPTZ',''],['','delivery_address','VARCHAR(255)','NULL'],['','delivery_method','ENUM',''],['','status','ENUM',''],['','total_amount','NUMERIC(12,0)',''],['','deposit_amount','NUMERIC(12,0)',''],['','note','TEXT','NULL'],['','created_at','TIMESTAMPTZ',''],['','updated_at','TIMESTAMPTZ','']]],
+ det:['RENTAL_ORDER_DETAIL','#9466f0',1490,510,[['PK','rental_detail_id','SERIAL','PK'],['FK','rental_order_id','INT','FK'],['FK','product_id','INT','FK'],['FK','asset_id','INT','FK / NULL'],['','rental_price','NUMERIC(12,0)',''],['','rental_start_date','TIMESTAMPTZ',''],['','rental_end_date','TIMESTAMPTZ','> start'],['','deposit_amount','NUMERIC(12,0)',''],['','subtotal','NUMERIC(12,0)',''],['','status','ENUM',''],['','created_at','TIMESTAMPTZ','']]],
+ prod:['PRODUCT','#f07c1f',810,960,[['PK','product_id','SERIAL','PK'],['','product_name','VARCHAR(150)',''],['','category','VARCHAR(50)',''],['','brand','VARCHAR(50)','NULL'],['','description','TEXT','NULL'],['','daily_price','NUMERIC(12,0)','> 0'],['','deposit_amount','NUMERIC(12,0)',''],['','status','ENUM',''],['','created_at','TIMESTAMPTZ',''],['','updated_at','TIMESTAMPTZ','']]],
+ asset:['ASSET','#e25a0c',1490,960,[['PK','asset_id','SERIAL','PK'],['FK','product_id','INT','FK'],['UQ','serial_number','VARCHAR(50)','UNIQUE'],['','condition_status','ENUM',''],['','availability_status','ENUM',''],['','purchase_date','DATE','NULL'],['','note','TEXT','NULL'],['','created_at','TIMESTAMPTZ',''],['','updated_at','TIMESTAMPTZ','']]],
+};
+const C = document.getElementById('c'), B = {};
+for(const [k,[n,col,x,y,rows]] of Object.entries(T)){
+  const d = document.createElement('div'); d.className='t'; d.style.cssText=`left:${x}px;top:${y}px`;
+  d.innerHTML = `<h2 style="background:${col}">${n}</h2><table><tr><th>KEY</th><th>ATTRIBUTE</th><th>DATA TYPE</th><th>CONSTRAINT</th></tr>${rows.map(([key,a,ty,cs])=>
+    `<tr class="${key.startsWith('PK')?'k':key==='FK'?'f':key==='UQ'?'u':''}"><td>${key}</td><td>${a}</td><td>${ty}</td><td>${cs}</td></tr>`).join('')}</table>`;
+  C.appendChild(d); B[k] = {l:x, t:y, r:x+420, b:y+d.offsetHeight};
+}
+// [tên quan hệ, đường gấp khúc, bản số đầu, bản số cuối, đoạn đặt nhãn]
+const R = [
+ ['ĐẶT ĐƠN', [[B.user.r,600],[B.ord.l,600]], '1','0..N', 0],
+ ['CHI TIẾT ĐƠN', [[B.ord.r,600],[B.det.l,600]], '1','1..N', 0],
+ ['THANH TOÁN', [[1120,B.ord.t],[1120,B.pay.b]], '1','0..N', 0],
+ ['XÁC MINH CCCD', [[B.ord.l,550],[680,550],[680,200],[B.idc.r,200]], '1','0..1', 1],
+ ['MẪU THIẾT BỊ KHÁCH CHỌN', [[B.prod.r,1010],[1360,1010],[1360,800],[B.det.l,800]], '1','0..N', 1],
+ ['QUẢN LÝ THIẾT BỊ VẬT LÝ', [[B.prod.r,1150],[B.asset.l,1150]], '1','0..N', 0],
+ ['GÁN THIẾT BỊ', [[1790,B.asset.t],[1790,B.det.b]], '0..1','0..N', 0],
+];
+const S = document.getElementById('s');
+const lab = (cls,txt,x,y)=>{ const e=document.createElement('div'); e.className=cls; e.textContent=txt; e.style.left=x+'px'; e.style.top=y+'px'; C.appendChild(e); return e; };
+// đặt bản số cạnh đầu mút, lùi vào trong đoạn 14px và lệch sang một bên
+const near = ([x,y],[x2,y2]) => { const h = y===y2, sx=Math.sign(x2-x), sy=Math.sign(y2-y);
+  return h ? [x+sx*14+(sx<0?-30:0), y-24] : [x+8, y+sy*10+(sy<0?-22:0)]; };
+for(const [name,p,c1,c2,seg] of R){
+  const pl = document.createElementNS('http://www.w3.org/2000/svg','polyline');
+  pl.setAttribute('points', p.map(q=>q.join(',')).join(' ')); pl.setAttribute('fill','none'); pl.setAttribute('stroke','#0f4f52'); pl.setAttribute('stroke-width','2.5');
+  S.appendChild(pl);
+  const [a,b] = [p[seg],p[seg+1]]; lab('pill', name, (a[0]+b[0])/2, (a[1]+b[1])/2);
+  lab('card', c1, ...near(p[0],p[1])); lab('card', c2, ...near(p.at(-1),p.at(-2)));
+}
+</script></body></html>
