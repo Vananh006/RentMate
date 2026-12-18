@@ -75,7 +75,7 @@ export default handler({
         const [p] = await run(`SELECT * FROM products WHERE product_id = $1 AND status = 'ACTIVE' FOR UPDATE`, [it.productId]);
         if (!p) fail(404, 'Sản phẩm không tồn tại hoặc ngừng kinh doanh');
         const [{ n }] = await run('SELECT available_qty($1, $2, $3) AS n', [p.product_id, it.start, it.end]);
-        if (n < it.qty) fail(409, `${p.product_name} chỉ còn ${Math.max(0, n)} máy trong thời gian này`);
+        if (n < it.qty) fail(409, `${p.product_name} chỉ còn ${Math.max(0, n)} sản phẩm trống trong thời gian này`);
         const sub = Number(p.daily_price) * rentalDays(it.start, it.end);
         for (let i = 0; i < it.qty; i++) {   // mỗi máy là một dòng chi tiết (gán thiết bị sau)
           await run(`INSERT INTO rental_order_details

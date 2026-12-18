@@ -68,13 +68,14 @@ header.top .bar{max-width:var(--wrap);margin:0 auto;display:flex;align-items:cen
 .logo .mark{width:24px;height:24px;border-radius:7px;background:var(--text);position:relative;flex:none}
 .logo .mark::after{content:'';position:absolute;inset:7px;border-radius:50%;border:2px solid var(--bg)}
 header nav{display:flex;gap:26px;margin:0 auto}
-header nav a{color:var(--text-2);font-size:15px}
+header nav a{color:var(--text-2);font-size:15px;white-space:nowrap}
 header nav a:hover{color:var(--text);text-decoration:none}
 .acts{display:flex;align-items:center;gap:4px}
 .tlink{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:var(--pill);color:var(--text);font:inherit;font-size:15px;background:none;border:0;cursor:pointer;white-space:nowrap}
 .tlink:hover{background:#ebeaea;text-decoration:none}
 .count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--pill);background:var(--text);color:var(--on-inverse);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
-@media(max-width:960px){header nav{display:none}.acts{margin-left:auto}}
+@media(max-width:1180px){header nav{gap:18px}}
+@media(max-width:1060px){header nav{display:none}.acts{margin-left:auto}}
 @media(max-width:600px){header.top{padding:8px 12px 0}header.top .bar{gap:6px;padding:0 6px 0 14px}.acts .hide-sm{display:none}}
 
 /* trang chủ */
@@ -442,7 +443,7 @@ pages.home = () => { const hero = byId('CAM-001') || VISIBLE()[0];
     </ul>
   </div>
   <figure class="art"><img src="${hero.img}" alt="${esc(hero.name)}">
-    <a class="tag" href="#/product/${hero.id}"><span class="dot" aria-hidden="true"></span><span><b>${esc(hero.name)}</b><small>${hero.units} máy · ${fmt(hero.price)}/ngày</small></span></a></figure>
+    <a class="tag" href="#/product/${hero.id}"><span class="dot" aria-hidden="true"></span><span><b>${esc(hero.name)}</b><small>Sẵn có ${hero.units} · ${fmt(hero.price)}/ngày</small></span></a></figure>
 </section>
 
 <section class="band"><div class="wrap">
@@ -453,7 +454,7 @@ pages.home = () => { const hero = byId('CAM-001') || VISIBLE()[0];
 <section class="band" id="how"><div class="wrap">
   <div class="band-h"><div><h2>Thuê thiết bị trong bốn bước</h2><p>Từ lúc chọn máy đến khi nhận lại tiền cọc, mọi bước đều hiển thị rõ trên đơn thuê của bạn.</p></div></div>
   <div class="reasons">
-    <div><b>01</b><h3>Chọn máy và ngày</h3><p>Lịch hiển thị số máy còn trống từng ngày, bạn biết ngay có thuê được không.</p></div>
+    <div><b>01</b><h3>Chọn máy và ngày</h3><p>Lịch hiển thị số lượng còn trống từng ngày, bạn biết ngay có thuê được không.</p></div>
     <div><b>02</b><h3>Thanh toán giữ chỗ</h3><p>Máy được giữ cho bạn 15 phút trong lúc thanh toán phí thuê và tiền cọc.</p></div>
     <div><b>03</b><h3>Nhận máy đã kiểm tra</h3><p>Nhận tại chi nhánh hoặc giao tận nơi với phí ${fmt(50000)}. Máy đã qua checklist trước khi giao.</p></div>
     <div><b>04</b><h3>Trả máy, nhận lại cọc</h3><p>Sau khi kiểm tra, tiền cọc được hoàn 100% nếu máy nguyên vẹn và trả đúng hạn.</p></div>
@@ -477,7 +478,7 @@ pages.home = () => { const hero = byId('CAM-001') || VISIBLE()[0];
   <div>${[['Tiền cọc là gì và khi nào được hoàn?', POLICY[0][2]+' '+POLICY[3][2]],
       ['Trả máy trễ thì tính phí thế nào?', POLICY[1][2]],
       ['Nếu thiết bị bị hư hỏng hoặc mất thì sao?', POLICY[2][2]],
-      ['Giữ chỗ 15 phút nghĩa là gì?', 'Khi bạn bấm đặt thuê, số máy trong đơn được giữ riêng cho bạn trong 15 phút để thanh toán. Hết thời gian mà chưa thanh toán, đơn tự huỷ và máy được trả lại cho người khác.'],
+      ['Giữ chỗ 15 phút nghĩa là gì?', 'Khi bạn bấm đặt thuê, số lượng thiết bị trong đơn được giữ riêng cho bạn trong 15 phút để thanh toán. Hết thời gian mà chưa thanh toán, đơn tự huỷ và thiết bị được trả lại cho người khác.'],
       ['RentMate có giao thiết bị tận nơi không?', 'Có. Bạn chọn "Giao thiết bị đến địa chỉ" khi đặt thuê, phí giao là '+fmt(50000)+'. Hoặc nhận miễn phí tại chi nhánh.'],
       ['Làm sao để theo dõi đơn thuê?', 'Đăng nhập để xem tất cả đơn của bạn, hoặc vào Tra cứu đơn và nhập mã đơn cùng số điện thoại đặt thuê.']]
     .map(([q,a],i)=>`<details ${i?'':'open'}><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
@@ -569,7 +570,7 @@ pages.product = (q,id) => {
   return shell(`<div class="wrap"><div class="crumb"><a href="#/">Trang chủ</a> / <a href="#/products">Thiết bị</a> / ${esc(m.name)}</div>
   <div class="split"><div>
     <div class="card">${pic(m, 'big')}</div>
-    <div class="card" style="margin-top:20px"><h3>Lịch khả dụng</h3><p class="muted" style="margin-top:0;font-size:14px">Số máy còn trống mỗi ngày. Bấm ngày đầu để chọn ngày nhận, bấm ngày sau để chọn ngày trả.</p><div id="calbox">${calendar(m.id, t.slice(0,7))}</div></div>
+    <div class="card" style="margin-top:20px"><h3>Lịch khả dụng</h3><p class="muted" style="margin-top:0;font-size:14px">Số lượng còn trống mỗi ngày. Bấm ngày đầu để chọn ngày nhận, bấm ngày sau để chọn ngày trả.</p><div id="calbox">${calendar(m.id, t.slice(0,7))}</div></div>
     <div class="card" style="margin-top:20px"><h1>${esc(m.name)}</h1><p class="muted">Model: ${(m.code||m.id).toUpperCase()} · Thương hiệu: ${esc(m.brand)} · ${CATN[m.cat]||m.cat}${m.sub?' · '+esc(m.sub):''}</p>
       <p>${esc(m.desc || `Thiết bị ${m.name} được kiểm tra kỹ trước mỗi lượt thuê, phù hợp cho chụp ảnh, quay phim sự kiện và sản xuất nội dung.`)}</p>
       <h3>Cấu hình chi tiết</h3><ul class="cfg">${m.hl.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
@@ -595,12 +596,12 @@ function calendar(id, ym){
   for(let d=1; d<=n; d++){
     const dt = new Date(y,mo-1,d), past = dt<t0, a = past ? 0 : available(id, dt, new Date(dt.getTime()+DAY));
     const cls = past ? 'past' : a===0 ? 'none' : a<m.units ? 'low' : 'full';
-    cells.push(`<button type="button" class="cal-d ${cls}" ${past||a===0?'disabled':''} data-d="${iso(dt)}" onclick="pickDay('${iso(dt)}')"><b>${d}</b><small>${past?'':a+' máy'}</small></button>`);
+    cells.push(`<button type="button" class="cal-d ${cls}" ${past||a===0?'disabled':''} data-d="${iso(dt)}" onclick="pickDay('${iso(dt)}')"><b>${d}</b><small>${past?'':'còn '+a}</small></button>`);
   }
   const prev = iso(new Date(y,mo-2,1)).slice(0,7), next = iso(new Date(y,mo,1)).slice(0,7), atStart = y===t0.getFullYear() && mo===t0.getMonth()+1;
   return `<div class="cal-h"><button type="button" class="btn sm ghost" ${atStart?'disabled':''} onclick="calNav('${id}','${prev}')">‹</button><b>Tháng ${mo}/${y}</b><button type="button" class="btn sm ghost" onclick="calNav('${id}','${next}')">›</button></div>
    <div class="cal">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<div class="cal-w">${x}</div>`).join('')}${cells.join('')}</div>
-   <div class="cal-legend"><span class="lg full"></span>Còn đủ <span class="lg low"></span>Còn ít <span class="lg none"></span>Hết máy</div>`;
+   <div class="cal-legend"><span class="lg full"></span>Còn đủ <span class="lg low"></span>Còn ít <span class="lg none"></span>Hết hàng</div>`;
 }
 async function calNav(id, ym){ if(API) await fetchMonth(id, ym).catch(()=>{}); document.getElementById('calbox').innerHTML = calendar(id, ym); markRange(); }
 function pickDay(ds){
@@ -918,7 +919,7 @@ function assignApi(id){
   const rows = o.details.map(d=>{ const pid = String(d.product_id), opts = ASSIGN.opts[pid] || [];
     if(d.serial) return `<tr><td>${esc(byId(pid)?.name)}</td><td><b>${esc(d.serial)}</b> <span class="badge b-available">Đã gán</span></td></tr>`;
     const def = opts[used[pid] = (used[pid] ?? -1) + 1];
-    return `<tr><td>${esc(byId(pid)?.name)}</td><td><select class="asg" data-d="${d.detail_id}"><option value="">— Chọn máy —</option>${opts.map(a=>`<option value="${a.asset_id}" ${a===def?'selected':''}>${esc(a.serial_number)} · ${a.rent_count} lượt thuê · ${a.condition_status}</option>`).join('')}</select></td></tr>`; }).join('');
+    return `<tr><td>${esc(byId(pid)?.name)}</td><td><select class="asg" data-d="${d.detail_id}"><option value="">— Chọn thiết bị —</option>${opts.map(a=>`<option value="${a.asset_id}" ${a===def?'selected':''}>${esc(a.serial_number)} · ${a.rent_count} lượt thuê · ${a.condition_status}</option>`).join('')}</select></td></tr>`; }).join('');
   return dash('admin/assign', `<div class="ph"><h1>Gán thiết bị cho đơn ${o.id}</h1>${obadge(o.status)}</div>
     <div class="card" style="margin-bottom:20px"><div class="row"><span>Khách hàng</span><b>${esc(o.name)} · ${esc(o.phone||'')}</b></div><div class="row"><span>Thời gian thuê</span><b>${vn(o.from)} → ${vn(o.to)}</b></div>
     <div class="row"><span>Nhận thiết bị</span><b>${o.method==='ship'?'Giao tận nơi: '+esc(o.addr):'Tại chi nhánh'}</b></div></div>
@@ -927,8 +928,8 @@ function assignApi(id){
 }
 async function saveAssign(){
   const o = ASSIGN.o, sel = [...document.querySelectorAll('.asg')], msg = t => document.getElementById('asm').innerHTML = `<div class="alert err" style="margin-top:16px">${esc(t)}</div>`;
-  if(sel.some(x=>!x.value)) return msg('Chọn máy cho tất cả các dòng.');
-  if(new Set(sel.map(x=>x.value)).size < sel.length) return msg('Mỗi máy chỉ được gán cho một dòng.');
+  if(sel.some(x=>!x.value)) return msg('Chọn thiết bị cho tất cả các dòng.');
+  if(new Set(sel.map(x=>x.value)).size < sel.length) return msg('Mỗi thiết bị chỉ được gán cho một dòng.');
   try{
     if(o.status==='PAID') await api('orders?id='+o.dbId, {method:'PATCH', body:{status:'CONFIRMED'}});
     for(const x of sel) await api('orders?id='+o.dbId, {method:'PATCH', body:{detailId:+x.dataset.d, assetId:+x.value}});
@@ -1072,7 +1073,7 @@ pages['admin/products'] = () => dash('admin/products', `<div class="ph"><h1>Qu�
    <td>${ASSETS.filter(a=>a.model===m.id && a.status!=='RETIRED').length} / ${m.units}</td>
    <td><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${m.visible!==false?'checked':''} onchange="toggleVisible('${m.id}',this.checked)">${m.visible!==false?'Đang hiện':'Đang ẩn'}</label></td>
    <td><a class="btn sm ghost" href="#/admin/product-edit/${m.id}">Sửa</a></td></tr>`).join('')}</table></div>
-  <p class="muted" style="font-size:13px">Cột Thiết bị: số máy đang khai thác / số lượng dùng để tính khả dụng.</p>`);
+  <p class="muted" style="font-size:13px">Cột Thiết bị: số thiết bị đang khai thác / số lượng dùng để tính khả dụng.</p>`);
 function toggleVisible(id, on){ byId(id).visible = on; LS.set('models_v3', MODELS); route(); }
 pages['admin/product-edit'] = (q,id) => {
   const isNew = id==='new', m = isNew ? {id:'',name:'',brand:'',cat:'Camera',price:'',deposit:'',units:1,hl:[],specs:{},acc:[],desc:'',visible:true} : byId(id);
