@@ -27,7 +27,18 @@ Các API cần đăng nhập thì gửi header `Authorization: Bearer <token>`.
    - `PAYMENT_MOCK` = `1` (cho phép giả lập thanh toán khi chưa có cổng VNPAY/MoMo thật)
 4. **Redeploy**.
 
-Tài khoản mẫu (mật khẩu `123456`): `an@example.com` (khách), `staff@rentmate.vn` (nhân viên), `admin@rentmate.vn` (quản trị).
+### Nạp lại dữ liệu (khi schema.sql hoặc seed.sql thay đổi)
+
+Lệnh sau **xoá toàn bộ bảng và dữ liệu** (kể cả đơn thuê, tài khoản đã đăng ký) rồi tạo lại từ đầu. Chạy trong SQL Editor của Neon:
+
+```sql
+DROP SCHEMA public CASCADE;
+CREATE SCHEMA public;
+```
+
+Sau đó chạy lại `database/schema.sql` rồi `database/seed.sql`.
+
+Tài khoản mẫu (mật khẩu `123456`): `khach@rentmate.vn` (khách), `staff@rentmate.vn` (nhân viên), `admin@rentmate.vn` (quản trị).
 
 ## Chạy trên máy
 
